@@ -129,4 +129,4 @@ CBZ 内按层级添加零填充序号。只有所有页面完成、没有扫描�
 .\.restore-venv\Scripts\python.exe -m PyInstaller --distpath dist-recanvas restore.spec
 ```
 
-构建后保留 `dist-recanvas\ReCanvas\` 整个文件夹，包括 `_internal`。目录版启动错误日志位于 `%LOCALAPPDATA%\ReCanvas\startup-error.log`。本仓库内的上游自动发布工作流不负责生成拾绘。对外分发前请核对各组件对应的来源和许可，特别是模型、字体、[7-Zip](https://www.7-zip.org/license.txt) 和 GPU 运行库。
+构建后保留 `dist-recanvas\ReCanvas\` 整个文件夹，包括 `_internal`。目录版启动错误日志位于 `%LOCALAPPDATA%\ReCanvas\startup-error.log`。对外分发前请核对各组件对应的来源和许可，特别是模型、字体、[7-Zip](https://www.7-zip.org/license.txt) 和 GPU 运行库。

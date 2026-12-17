@@ -52,7 +52,15 @@ def prepare():
                     for pattern in ("nvrtc-builtins*.dll", "nvrtc64_*.dll"):
                         for library in Path(location).glob(pattern):
                             _handles.append(ctypes.WinDLL(str(library)))
-            ort.preload_dlls(directory=location)
+            if getattr(sys, "frozen", False) and location:
+                # Avoid preloading optional training/RNN libraries absent from this inference build.
+                for dll in ("cublasLt64_12", "cublas64_12", "cufft64_11", "cudart64_12",
+                            "cudnn_graph64_9", "cudnn_ops64_9", "cudnn_heuristic64_9",
+                            "cudnn_engines_precompiled64_9", "cudnn_engines_runtime_compiled64_9",
+                            "cudnn_cnn64_9", "cudnn64_9"):
+                    _handles.append(ctypes.WinDLL(str(Path(location) / (dll + ".dll"))))
+            else:
+                ort.preload_dlls(directory=location)
         except Exception as exc:
             _note = f"GPU 运行库加载失败，将尝试 CPU：{exc}"
 

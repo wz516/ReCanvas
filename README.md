@@ -72,9 +72,6 @@ py -3.12 -m venv .restore-venv
 | `restore_lama.py`、`restore_mosaic.py`、`restore_runtime.py` | 模型推理、马赛克网格与设备管理 |
 | `restore_archive.py`、`restore_collection.py` | 解压校验、排序、批量任务和 CBZ |
 | `tests/test_restore_*.py` | 拾绘功能测试 |
-| [实验说明](docs/experiments.md) | 扩散、独立线稿、专用模型对比和已知局限 |
-
-桌面应用使用 ONNX。扩散、ControlNet、BVDNet、Lada 等对比脚本独立保存在 `tools/`，没有接入工作台。运行拾绘不需要 PyTorch。上游的 `main.py`、`main.spec` 及旧版发布流程仍保留，拾绘入口与构建配置分别为 `restore_app.py` 和 `restore.spec`。
 
 ## 来源与许可
 

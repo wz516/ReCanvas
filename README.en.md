@@ -33,6 +33,6 @@ Current-page color and sharpness controls do not apply to batch jobs. A batch wr
 
 Supports PNG, JPEG, BMP, single-frame TIFF and WebP, folders, ZIP/CBZ, RAR/CBR and 7Z. Limits are 16 million pixels per image, 20,000 archive entries and 20 GiB unpacked. Encrypted, multi-volume and nested archives, PDF and animations are unsupported.
 
-Reconstruction can invent details, particularly faces, text and line art. Keep your originals. The experimental diffusion and video models in `tools/` are separate from the app.
+Reconstruction can invent details, particularly faces, text and line art. Keep your originals.
 
 ReCanvas derives from Aletheia-Lens under [GPL-3.0](LICENSE). Third-party software, fonts and model weights retain their own terms. See [model sources](README_RESTORE.md#模型与依赖).

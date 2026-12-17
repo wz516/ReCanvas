@@ -1,4 +1,3 @@
-import ast
 import base64
 import tempfile
 import unittest
@@ -71,10 +70,8 @@ class CollectionTests(unittest.TestCase):
             self.assertFalse(extracted.exists())
 
     def test_real_rar_and_cbr_extract(self):
-        # Reuse upstream's RAR5 fixture without importing its GUI test module.
-        tree = ast.parse(Path("tests/test_archive_support.py").read_text(encoding="utf-8"))
-        assignment = next(n for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id == "RAR5_SUBDIRS" for t in n.targets))
-        data = base64.b64decode(ast.literal_eval(assignment.value.args[0]))
+        # Original upstream RAR5 subdirectories fixture.
+        data = base64.b64decode('UmFyIRoHAQDz4YLrCwEFBwAGAQGAgIAAWyrxsjACAwuGAASGAKSDAsekBMmAAAESc3ViL2RpcjIvZmlsZTIudHh0CgMTCNwVX4XkBhNmaWxlMgokNHkgOAIDC4gABIgApIMCfSS3cYAAARpzdWIvd2l0aCBzcGFjZS9sb25nIGZuLnR4dAoDEyncFV9mv8sdbG9uZyBmbgoOjzxzOAIDC4UABIUApIMCwYnsL4AAARpzdWIvw7zItcSpw7bhuIvDqC9maWxlLnR4dAoDE0TdFV+dEHMIZmlsZQqvrxG4MAIDC4YABIYApIMCBPcp4oAAARJzdWIvZGlyMS9maWxlMS50eHQKAxP92xVfHJEnNGZpbGUxCtVl6Z4kAgMLAAUA7YMBAAAAAIAAAQhzdWIvZGlyMgoDEwjcFV/ICfsT1nxQqSoCAwsABQDtgwEAAAAAgAABDnN1Yi93aXRoIHNwYWNlCgMTKdwVX1vbgh6UOOweJQIDCwAFAO2DAQAAAACAAAEJc3ViL2VtcHR5CgMT5dsVX/bv4ArIG6fPLQIDCwAFAO2DAQAAAACAAAERc3ViL8O8yLXEqcO24biLw6gKAxNE3RVfmSwqCYEdQEkkAgMLAAUA7YMBAAAAAIAAAQhzdWIvZGlyMQoDE/3bFV8Nrd40msCgER8CAwsABQDtgwEAAAAAgAABA3N1YgoDEzLdFV+8OWMOHXdWUQMFBAA=')
         for ext in [".rar", ".cbr"]:
             archive = self.root/("fixture"+ext)
             archive.write_bytes(data)

@@ -1,102 +1,33 @@
-# mrcnn 实现自动涂抹 (ONNX Runtime 版本, 零 TensorFlow 依赖)
-# 所有 mrcnn 工具函数内联，避免 from mrcnn.utils import (会触发 TF 导入)
+"""Single-image Mask R-CNN inference adapted from Aletheia-Lens and Matterport."""
+from functools import lru_cache
+
 import cv2
 import numpy as np
-import os
-from tools import image_tool
-from tools.decorators import timer_decorator
+
 import config
-from mrcnn.config import Config  # 纯 Python, 不依赖 TF
-from onnx_runtime import create_session
+from restore_runtime import create_session
 
-os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
-
-# ============================================================
-# MaskRCNN 配置类
-# ============================================================
-class HentaiConfig(Config):
-    NAME = "hentai"
-    IMAGES_PER_GPU = 1
-    NUM_CLASSES = 1 + 1 + 1  # BG + bar + mosaic
-    STEPS_PER_EPOCH = 1490
-    DETECTION_MIN_CONFIDENCE = 0.75
-    GPU_COUNT = 1
-
-_cfg = HentaiConfig()
-
-# ============================================================
-# ONNX 推理会话
-# ============================================================
-_onnx_session = None
+STRIDES = (4, 8, 16, 32, 64)
+MEAN = np.array([123.7, 116.8, 103.9])
 
 
+@lru_cache(maxsize=1)
 def _get_session():
-    global _onnx_session
-    if _onnx_session is None:
-        from restore_runtime import create_session as create_restore_session
-        _onnx_session = create_restore_session(config.mrcnn_model)
-    return _onnx_session
+    return create_session(config.mrcnn_model)
 
-# ============================================================
-# 内联的 mrcnn 工具函数 (纯 numpy/cv2，零 TF/skimage 依赖)
-# ============================================================
 
-def _resize_image(image, min_dim=None, max_dim=None, min_scale=None, mode="square"):
-    """保持宽高比缩放图像 (来自 mrcnn.utils.resize_image)"""
-    image_dtype = image.dtype
+def _mold(image):
+    """Preserve the detector's 800/1024 scaling and square padding."""
     h, w = image.shape[:2]
-    window = (0, 0, h, w)
-    scale = 1
-    padding = [(0, 0), (0, 0), (0, 0)]
-    crop = None
-
-    if mode == "none":
-        return image, window, scale, padding, crop
-
-    if min_dim:
-        scale = max(1, min_dim / min(h, w))
-    if min_scale and scale < min_scale:
-        scale = min_scale
-    if max_dim and mode == "square":
-        image_max = max(h, w)
-        if round(image_max * scale) > max_dim:
-            scale = max_dim / image_max
-
-    if scale != 1.0:
-        image = cv2.resize(image, (int(round(w * scale)), int(round(h * scale))))
-
-    if mode == "square":
-        h, w = image.shape[:2]
-        top_pad = (max_dim - h) // 2
-        bottom_pad = max_dim - h - top_pad
-        left_pad = (max_dim - w) // 2
-        right_pad = max_dim - w - left_pad
-        padding = [(top_pad, bottom_pad), (left_pad, right_pad), (0, 0)]
-        image = np.pad(image, padding, mode="constant", constant_values=0)
-        window = (top_pad, left_pad, h + top_pad, w + left_pad)
-    elif mode == "pad64":
-        h, w = image.shape[:2]
-        assert min_dim % 64 == 0, "Minimum dimension must be a multiple of 64"
-        top_pad = bottom_pad = left_pad = right_pad = 0
-        if h % 64 > 0:
-            max_h = h - (h % 64) + 64
-            top_pad = (max_h - h) // 2
-            bottom_pad = max_h - h - top_pad
-        if w % 64 > 0:
-            max_w = w - (w % 64) + 64
-            left_pad = (max_w - w) // 2
-            right_pad = max_w - w - left_pad
-        padding = [(top_pad, bottom_pad), (left_pad, right_pad), (0, 0)]
-        image = np.pad(image, padding, mode="constant", constant_values=0)
-        window = (top_pad, left_pad, h + top_pad, w + left_pad)
-    else:
-        raise Exception("Mode {} not supported".format(mode))
-    return image.astype(image_dtype), window, scale, padding, crop
-
-
-def _mold_image(images, config):
-    """RGB 图像减去均值像素 (来自 mrcnn.model.mold_image)"""
-    return images.astype(np.float32) - config.MEAN_PIXEL
+    scale = max(1, 800 / min(h, w))
+    if round(max(h, w) * scale) > 1024:
+        scale = 1024 / max(h, w)
+    if scale != 1:
+        image = cv2.resize(image, (round(w * scale), round(h * scale)))
+    h, w = image.shape[:2]
+    top, left = (1024-h)//2, (1024-w)//2
+    padded = np.pad(image, ((top, 1024-h-top), (left, 1024-w-left), (0, 0)))
+    return padded.astype(np.float32) - MEAN, (top, left, top+h, left+w), scale
 
 
 def _compose_image_meta(image_id, original_image_shape, image_shape, window, scale, active_class_ids):
@@ -181,49 +112,16 @@ def _compute_backbone_shapes(image_shape):
     return np.array(
         [[int(np.ceil(image_shape[0] / stride)),
           int(np.ceil(image_shape[1] / stride))]
-         for stride in _cfg.BACKBONE_STRIDES]
+         for stride in STRIDES]
     )
 
 
-# Anchor 缓存
-_anchor_cache = {}
-
+@lru_cache(maxsize=1)
 def _get_anchors(image_shape):
-    """获取给定图像尺寸的 anchor 金字塔（带缓存）"""
-    key = tuple(image_shape[:2])
-    if key not in _anchor_cache:
-        backbone_shapes = _compute_backbone_shapes(image_shape)
-        a = _generate_pyramid_anchors(
-            _cfg.RPN_ANCHOR_SCALES,
-            _cfg.RPN_ANCHOR_RATIOS,
-            backbone_shapes,
-            _cfg.BACKBONE_STRIDES,
-            _cfg.RPN_ANCHOR_STRIDE,
-        )
-        _anchor_cache[key] = _norm_boxes(a, image_shape[:2])
-    return _anchor_cache[key]
-
-
-def _mold_inputs(images):
-    """预处理图像列表：缩放、归一化、生成元数据"""
-    molded_images, image_metas, windows = [], [], []
-    for image in images:
-        molded_image, window, scale, padding, crop = _resize_image(
-            image,
-            min_dim=_cfg.IMAGE_MIN_DIM,
-            min_scale=_cfg.IMAGE_MIN_SCALE,
-            max_dim=_cfg.IMAGE_MAX_DIM,
-            mode=_cfg.IMAGE_RESIZE_MODE,
-        )
-        molded_image = _mold_image(molded_image, _cfg)
-        image_meta = _compose_image_meta(
-            0, image.shape, molded_image.shape, window, scale,
-            np.zeros([_cfg.NUM_CLASSES], dtype=np.int32),
-        )
-        molded_images.append(molded_image)
-        windows.append(window)
-        image_metas.append(image_meta)
-    return np.stack(molded_images), np.stack(image_metas), np.stack(windows)
+    anchors = _generate_pyramid_anchors(
+        (32, 64, 128, 256, 512), [0.5, 1, 2],
+        _compute_backbone_shapes(image_shape), STRIDES, 1)
+    return _norm_boxes(anchors, image_shape[:2])
 
 
 def _unmold_detections(detections, mrcnn_mask, original_image_shape, image_shape, window):
@@ -264,100 +162,16 @@ def _unmold_detections(detections, mrcnn_mask, original_image_shape, image_shape
     return boxes, class_ids, scores, full_masks
 
 
-def _detect_onnx(image):
-    """
-    使用 ONNX Runtime 执行 MaskRCNN 检测（替代原先的 TF model.detect()）。
-    输入: 单张 numpy 图像 (H, W, 3) uint8 RGB
-    输出: dict {'rois', 'class_ids', 'scores', 'masks'}
-    """
-    molded_images, image_metas, windows = _mold_inputs([image])
-    image_shape = molded_images[0].shape
-    anchors = _get_anchors(image_shape)
-    anchors = np.broadcast_to(anchors, (1,) + anchors.shape)
-
-    # ONNX 推理
-    onnx_inputs = {
-        'input_image': molded_images.astype(np.float32),
-        'input_image_meta': image_metas.astype(np.float32),
-        'input_anchors': anchors.astype(np.float32),
-    }
-    detections, mrcnn_mask = _get_session().run(
-        ['mrcnn_detection', 'mrcnn_mask'],
-        onnx_inputs,
-    )
-
-    final_rois, final_class_ids, final_scores, final_masks = _unmold_detections(
-        detections[0], mrcnn_mask[0],
-        image.shape, molded_images[0].shape, windows[0],
-    )
-    return {
-        'rois': final_rois,
-        'class_ids': final_class_ids,
-        'scores': final_scores,
-        'masks': final_masks,
-    }
-
-
 def detect_image(image):
-    """Public image-array interface shared by modes II and III."""
-    return _detect_onnx(image)
-
-
-# ============================================================
-# 对外接口：与原版 detector 完全兼容
-# ============================================================
-
-@timer_decorator
-def detector(image_bytes: bytes, is_mosaic=False):
-    image = image_tool.bytes2npimage(image_bytes)
-    r = detect_image(image)
-
-    if len(r["scores"]) == 0:
-        print("Skipping image with no detection")
-        return image_bytes
-
-    if is_mosaic:
-        remove_indices = np.where(r['class_ids'] != 2)  # mosaic: 保留 class 2
-    else:
-        remove_indices = np.where(r['class_ids'] != 1)  # bar: 保留 class 1
-    new_masks = np.delete(r['masks'], remove_indices, axis=2)
-    cov, mask = apply_cover(image, new_masks, 0)
-    image = image_tool.npimage2bytes(cov)
-    return image
-
-
-def detect_bar_mask(image):
-    """Return a full-resolution boolean mask; True marks a detected bar.
-
-    Unlike the legacy green overlay, this never interprets source colors as
-    annotations. The caller keeps its original image, including alpha.
-    """
-    pixels = np.asarray(image.convert("RGB"))
-    detection = detect_image(pixels)
-    masks = detection["masks"][:, :, detection["class_ids"] == 1]
-    return np.any(masks, axis=2).astype(np.bool_)
-
-
-def apply_cover(image, mask, dilation):
-    # Copy color pixels from the original color image where mask is set
-    green = np.zeros([image.shape[0], image.shape[1], image.shape[2]], dtype=np.uint8)
-    green[:, :] = [0, 255, 0]
-
-    if mask.shape[-1] > 0:
-        # We're treating all instances as one, so collapse the mask into one layer
-        mask = (np.sum(mask, -1, keepdims=True) < 1)
-        # dilate mask to ensure proper coverage
-        mimg = mask.astype('uint8') * 255
-        kernel = np.ones((dilation, dilation), np.uint8)
-        mimg = cv2.erode(src=mask.astype('uint8'), kernel=kernel, iterations=1)
-        # dilation returns image with channels stripped (?!?). Reconstruct image channels
-        mask_img = np.zeros([mask.shape[0], mask.shape[1], 3]).astype('bool')
-        mask_img[:, :, 0] = mimg.astype('bool')
-        mask_img[:, :, 1] = mimg.astype('bool')
-        mask_img[:, :, 2] = mimg.astype('bool')
-
-        cover = np.where(mask_img.astype('bool'), image, green).astype(np.uint8)
-    else:
-        # error case, return image
-        cover = image
-    return cover, mask
+    """Return full-resolution boxes and masks for an RGB image."""
+    molded, window, scale = _mold(image)
+    meta = _compose_image_meta(0, image.shape, molded.shape, window, scale, np.zeros(3, dtype=np.int32))
+    inputs = {
+        'input_image': molded[None].astype(np.float32),
+        'input_image_meta': meta[None].astype(np.float32),
+        'input_anchors': _get_anchors(molded.shape)[None].astype(np.float32),
+    }
+    detections, masks = _get_session().run(['mrcnn_detection', 'mrcnn_mask'], inputs)
+    boxes, classes, scores, full_masks = _unmold_detections(
+        detections[0], masks[0], image.shape, molded.shape, window)
+    return dict(rois=boxes, class_ids=classes, scores=scores, masks=full_masks)

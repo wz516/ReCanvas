@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageTk, ImageDraw
 from restore_engine import (RestorationEngine, load_image, dark_candidates,
-                            local_fill, expand_mask, save_png, RestoreSettings)
+                            expand_mask, save_png, RestoreSettings)
 from restore_collection import scan_input, BatchJob
 from restore_ui import build_workspace, draw_empty, slider_keys
 
@@ -88,16 +88,6 @@ class RestoreApp:
                 name = name[:23] + "…" + name[-12:]
             self.preview_info.set(f"{name}    ·    {self.original.width} × {self.original.height} px")
         self.refresh_actions()
-
-    def label(self, parent, text):
-        ttk.Label(parent, text=text, font=("Microsoft YaHei UI", 11, "bold")).pack(anchor="w", pady=(16, 8))
-
-    def button(self, parent, text, command, accent=False, side=None):
-        button = ttk.Button(parent, text=text, command=command, style="Accent.TButton" if accent else "TButton")
-        if side:
-            button.configure(width=8)
-        button.pack(fill="x", pady=3, **({"side": side} if side else {}))
-        self.controls.append(button)
 
     def combo(self, parent, variable, values):
         widget = ttk.Combobox(parent, textvariable=variable, values=values, state="readonly", font=("Microsoft YaHei UI", 10))
@@ -330,12 +320,6 @@ class RestoreApp:
         if self.adjustment_base is not None:
             self.adjust_scope.set("整图")
             self.enhance()
-
-    def descreen(self):
-        if self.ready():
-            from screentone import remove_screentones
-            image = self.working.copy()
-            self.run("正在去除扫描网点", lambda progress: remove_screentones(image, 1))
 
     def poll(self):
         try:
