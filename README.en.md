@@ -6,6 +6,12 @@ ReCanvas is a Windows desktop tool for restoring illustrations and comics locall
 
 ![ReCanvas previewing a selection on a landscape illustration](docs/workspace.png)
 
+## Windows x64 portable build
+
+[Download ReCanvas v1.0.0 with GPU support](https://github.com/wz516/ReCanvas/releases/download/v1.0.0/ReCanvas-1.0.0-Win64-GPU.7z) · [Release notes and SHA-256](https://github.com/wz516/ReCanvas/releases/latest)
+
+Extract the complete 7z archive. Open `ReCanvas.exe` and keep `_internal` beside it. Allow 6 GB of free space. The package includes Python, ONNX weights, 7-Zip components and NVIDIA runtime libraries. A compatible NVIDIA driver enables GPU inference. CPU fallback is available. The interface is in Chinese.
+
 ## Run from source
 
 Use Windows x64 with Python 3.12 and Tk. Run these commands from PowerShell. For an NVIDIA GPU, replace `requirements-restore.txt` with `requirements-restore-gpu.txt` in a fresh environment. Install only one ONNX Runtime variant.

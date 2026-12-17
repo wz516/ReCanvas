@@ -6,7 +6,7 @@
 
 Windows x64　·　Python 3.12　·　ONNX Runtime　·　CPU / NVIDIA GPU
 
-[快速开始](#快速开始)　·　[使用手册](README_RESTORE.md)　·　[模型与常见问题](README_RESTORE.md#模型与依赖)　·　[English](README.en.md)
+[**下载 Windows x64 便携版**](https://github.com/wz516/ReCanvas/releases/download/v1.0.0/ReCanvas-1.0.0-Win64-GPU.7z)　·　[快速开始](#快速开始)　·　[使用手册](README_RESTORE.md)　·　[模型与常见问题](README_RESTORE.md#模型与依赖)　·　[English](README.en.md)
 
 <img src="docs/workspace.png" width="1080" alt="拾绘工作台，左侧选择黑块与色条模式，右侧在落日插画上以紫色标出待修复区域">
 
@@ -35,7 +35,16 @@ Windows x64　·　Python 3.12　·　ONNX Runtime　·　CPU / NVIDIA GPU
 
 ## 快速开始
 
-当前公开的是**源码版**。使用 Windows 10/11 x64 和带 Tk 的 [Python 3.12](https://www.python.org/downloads/windows/)。可[下载源码 ZIP](https://github.com/wz516/ReCanvas/archive/refs/heads/main.zip) 并解压，在包含 `restore_app.py` 的目录打开 PowerShell，或先运行下面两条 Git 命令。
+### 直接运行 Windows 版
+
+1. 下载 [拾绘 ReCanvas v1.0.0 · GPU 版，约 1.49 GiB](https://github.com/wz516/ReCanvas/releases/download/v1.0.0/ReCanvas-1.0.0-Win64-GPU.7z)，或前往 [Releases](https://github.com/wz516/ReCanvas/releases/latest) 核对 SHA-256。`Source code` 是源码。
+2. 用 [7-Zip](https://www.7-zip.org/) 或支持 7z 的解压工具，将整个压缩包解压到本地可写目录。请预留至少 6 GB 空间。
+3. 打开 `ReCanvas` 文件夹并双击 `ReCanvas.exe`，保留旁边的 `_internal` 文件夹。内含运行环境、模型与解压工具，无需另装 Python 或 CUDA Toolkit。
+4. 使用兼容 NVIDIA 驱动时自动尝试 GPU 推理，否则使用 CPU。原版黑条补全固定使用 CPU。首次加载稍慢，试修后可在状态栏确认设备。
+
+### 从源码启动
+
+使用 Windows 10/11 x64 和带 Tk 的 [Python 3.12](https://www.python.org/downloads/windows/)。可[下载源码 ZIP](https://github.com/wz516/ReCanvas/archive/refs/heads/main.zip) 并解压，在包含 `restore_app.py` 的目录打开 PowerShell，或先运行下面两条 Git 命令。
 
 ```powershell
 git clone https://github.com/wz516/ReCanvas.git

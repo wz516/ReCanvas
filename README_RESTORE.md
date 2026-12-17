@@ -4,7 +4,9 @@
 
 ## 第一次运行
 
-按首页安装 CPU 或 GPU 依赖，再运行 `tools/prepare_models.py`。从源码启动时，双击项目根目录的 `start_restore.cmd`。如果窗口一闪而过，打开 PowerShell 运行 `.\.restore-venv\Scripts\python.exe restore_app.py` 查看错误。
+**便携版**　从 [Releases](https://github.com/wz516/ReCanvas/releases/latest) 下载 Windows x64 压缩包，完整解压后双击 `ReCanvas.exe`。请保留 `_internal` 目录。便携版已带模型和 7-Zip 组件，可直接跳到「单页修复」。如遇缺失运行库，请先确保完整解压，并检查 Windows 的 Microsoft Visual C++ x64 运行库和 NVIDIA 驱动。
+
+**源码版**　按首页安装 CPU 或 GPU 依赖，再运行 `tools/prepare_models.py`。从源码启动时，双击项目根目录的 `start_restore.cmd`。如果窗口一闪而过，打开 PowerShell 运行 `.\.restore-venv\Scripts\python.exe restore_app.py` 查看错误。
 
 先用 [demo-source.png](docs/demo-source.png) 测试。顶栏用于导入和导出，左栏可以向下滚动，底部固定显示试修按钮。画布上方可以切换页面和视图。
 
