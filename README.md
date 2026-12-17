@@ -82,8 +82,14 @@ py -3.12 -m venv .restore-venv
 | `restore_archive.py`、`restore_collection.py` | 解压校验、排序、批量任务和 CBZ |
 | `tests/test_restore_*.py` | 拾绘功能测试 |
 
+## 反馈问题 / Feedback
+
+[查看 Issues](https://github.com/wz516/ReCanvas/issues) · [提交问题或建议 / Open an issue](https://github.com/wz516/ReCanvas/issues/new)
+
+欢迎使用中文或英文。报告问题时请附上版本、修复模式、CPU 或 GPU 及复现步骤。请先移除日志中的私人路径，尽量用[示例图片](docs/demo-source.png)复现问题。
+
 ## 来源与许可
 
-拾绘基于 [Cec1c/Aletheia-Lens](https://github.com/Cec1c/Aletheia-Lens/tree/94871aad41290fa9210852906a0dce3e909c7c59) 开发，沿用 [GPL-3.0](LICENSE)。感谢上游的检测、补全和模型转换工作，以及 [LaMa](https://github.com/advimman/lama)、[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) 与 [ONNX Runtime](https://github.com/microsoft/onnxruntime) 项目。
+拾绘 ReCanvas 由 [wz516](https://github.com/wz516) 独立维护，基于原作者 [Cecic（@Cec1c）](https://github.com/Cec1c) 的 [Aletheia-Lens](https://github.com/Cec1c/Aletheia-Lens/tree/94871aad41290fa9210852906a0dce3e909c7c59) 开发，沿用 [GPL-3.0](LICENSE)。感谢上游的检测、补全和模型转换工作，以及 [LaMa](https://github.com/advimman/lama)、[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) 与 [ONNX Runtime](https://github.com/microsoft/onnxruntime) 项目。
 
 第三方模型、字体和工具各自保留原有许可。有关权重来源、校验与分发注意事项，请阅读[模型与依赖](README_RESTORE.md#模型与依赖)。

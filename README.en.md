@@ -49,4 +49,12 @@ Reconstruction can invent details, particularly faces, text and line art. Keep y
 
 [Read the full guide](README_RESTORE.en.md) for settings, keyboard shortcuts and troubleshooting.
 
-ReCanvas derives from [Aletheia-Lens](https://github.com/Cec1c/Aletheia-Lens) under [GPL-3.0](LICENSE). Third-party software, fonts and model weights retain their own terms. See [model sources](README_RESTORE.md#模型与依赖).
+## Feedback
+
+[Browse issues](https://github.com/wz516/ReCanvas/issues) · [Report a bug or suggest a feature](https://github.com/wz516/ReCanvas/issues/new)
+
+English and Chinese are welcome. For bugs, include the version, repair mode, CPU or GPU and steps to reproduce. Remove personal paths from logs and use the [sample image](docs/demo-source.png) where possible.
+
+## Credits and license
+
+[wz516](https://github.com/wz516) maintains ReCanvas independently. It builds on [Aletheia-Lens](https://github.com/Cec1c/Aletheia-Lens/tree/94871aad41290fa9210852906a0dce3e909c7c59) by [Cecic (@Cec1c)](https://github.com/Cec1c) and retains the [GPL-3.0 license](LICENSE). Third-party software, fonts and model weights retain their own terms. See [model sources](README_RESTORE.md#模型与依赖).
