@@ -3,6 +3,7 @@
 All masks use original-image coordinates. Unselected pixels and alpha are
 preserved during local repair. Neural fills are estimates, not recovered data.
 """
+from restore_i18n import tr
 from pathlib import Path
 from dataclasses import dataclass
 import cv2
@@ -26,13 +27,13 @@ class RestoreSettings:
 
     def __post_init__(self):
         if self.quality not in ("faithful", "hd", "legacy"):
-            raise ValueError("无效的马赛克质量")
+            raise ValueError(tr("无效的马赛克质量"))
         if self.inpaint_model not in ("legacy", "lama"):
-            raise ValueError("未知补全模型")
+            raise ValueError(tr("未知补全模型"))
         if self.mode not in ("bar", "mosaic") or self.confidence not in (0.85, 0.95):
-            raise ValueError("无效修复模式或检测级别")
+            raise ValueError(tr("无效修复模式或检测级别"))
         if self.scale not in (1, 2, 4) or not 0 <= self.strength <= 1:
-            raise ValueError("无效倍率或增强强度")
+            raise ValueError(tr("无效倍率或增强强度"))
 
 
 @dataclass
@@ -53,7 +54,7 @@ def detection_masks(image, detection, settings):
             continue
         mask = detection["masks"][:, :, index]
         if mask.shape != shape or not np.isfinite(score):
-            raise ValueError("检测模型返回无效区域")
+            raise ValueError(tr("检测模型返回无效区域"))
         if score >= settings.confidence:
             active |= expand_mask(mask, 2) & visible
         else:
@@ -64,9 +65,9 @@ def detection_masks(image, detection, settings):
 def load_image(path):
     with Image.open(path) as image:
         if getattr(image, "n_frames", 1) > 1:
-            raise ValueError("请使用静态图片；当前版本不处理动画。")
+            raise ValueError(tr("请使用静态图片；当前版本不处理动画。"))
         if image.width * image.height > MAX_PIXELS:
-            raise ValueError("当前版本支持不超过 1600 万像素的图片，请先缩小。")
+            raise ValueError(tr("当前版本支持不超过 1600 万像素的图片，请先缩小。"))
         image = ImageOps.exif_transpose(image)
         mode = "RGBA" if "A" in image.getbands() or "transparency" in image.info else "RGB"
         return image.convert(mode)
@@ -75,9 +76,9 @@ def load_image(path):
 def validate_mask(image, mask):
     mask = np.asarray(mask, dtype=bool)
     if mask.shape != (image.height, image.width):
-        raise ValueError("选区与图片尺寸不一致。")
+        raise ValueError(tr("选区与图片尺寸不一致。"))
     if mask.all():
-        raise ValueError("不能选中整张图片：请保留可供参考的周边区域。")
+        raise ValueError(tr("不能选中整张图片：请保留可供参考的周边区域。"))
     return mask
 
 
@@ -153,7 +154,7 @@ class RestorationEngine:
 
     def session(self, model):
         if not Path(model).is_file():
-            raise FileNotFoundError(f"缺少模型文件：{model}")
+            raise FileNotFoundError(tr("缺少模型文件：{}", model))
         if model not in self.sessions:
             from restore_runtime import create_session
             self.sessions[model] = create_session(model)
@@ -161,46 +162,46 @@ class RestorationEngine:
 
     def automatic(self, image, settings, progress=lambda stage, value: None, override_mask=None):
         if override_mask is None:
-            progress("检测中", 0)
+            progress(tr("检测中"), 0)
             from detector import detect_image
             from restore_detection import detect_regions
             detection = detect_regions(image, settings, detect_image,
                                         lambda stage, value: progress(stage, value*.2))
             mask, review = detection.mask, detection.review
-            kind = "规则黑条" if settings.mode=="bar" else "规则网格"
-            detection_note = f"；局部复检 {detection.local_passes} 处，{kind}候选 {detection.rule_count} 处"
+            kind = tr("规则黑条") if settings.mode=="bar" else tr("规则网格")
+            detection_note = tr("；局部复检 {} 处，{}候选 {} 处", detection.local_passes, kind, detection.rule_count)
         else:
             mask = validate_mask(image, override_mask).copy()
             mask &= np.asarray(image.convert("RGBA"))[:, :, 3] > 0
             review = np.zeros_like(mask)
-            detection_note = "；使用手动调整选区"
-        progress("局部修复中", 0.2)
+            detection_note = tr("；使用手动调整选区")
+        progress(tr("局部修复中"), 0.2)
         if settings.mode == "bar" and settings.inpaint_model == "lama":
             from restore_lama import fill
-            repaired = fill(self, image, mask, lambda p: progress("LaMa 动漫补全", .2+p*.8))
-            detection_note += "；Anime/Manga LaMa 512 补全"
+            repaired = fill(self, image, mask, lambda p: progress(tr("LaMa 动漫补全"), .2+p*.8))
+            detection_note += tr("；Anime/Manga LaMa 512 补全")
         else:
             grids = []
             mosaic = settings.mode == "mosaic"
-            title = {"hd":"高清重建","faithful":"忠实还原","legacy":"原版恢复"}[settings.quality] if mosaic else "局部修复"
+            title = {"hd":tr("高清重建"),"faithful":tr("忠实还原"),"legacy":tr("原版恢复")}[settings.quality] if mosaic else tr("局部修复")
             repaired = self.neural_fill(image, mask, lambda p: progress(title, .2+p*.8),
                                         mosaic=mosaic, quality=settings.quality, grids=grids)
             if mosaic and mask.any():
-                detection_note += "；"+title
+                detection_note += tr("；") + title
                 if grids:
-                    detection_note += f"；网格匹配 {sum(bool(g) for g in grids)}/{len(grids)} 处"
-        summary = f"已修复 {int(mask.sum())} 像素；待检查 {int(review.sum())} 像素"
+                    detection_note += tr("；网格匹配 {}/{} 处", sum(bool(g) for g in grids), len(grids))
+        summary = tr("已修复 {} 像素；待检查 {} 像素", int(mask.sum()), int(review.sum()))
         if settings.mode == "mosaic":
             if not mask.any():
-                summary = "未发现马赛克，原图保持不变"
+                summary = tr("未发现马赛克，原图保持不变")
         elif not mask.any():
-            summary = "未发现高评分色条，原图保持不变"
-        progress("完成", 1)
+            summary = tr("未发现高评分色条，原图保持不变")
+        progress(tr("完成"), 1)
         return RestoreResult(repaired, mask, review, summary+detection_note)
 
     def adjust(self, image, scale=1, strength=0, brightness=1, contrast=1, saturation=1, warmth=0, progress=lambda p: None):
         if not all(np.isfinite(v) for v in (brightness, contrast, saturation, warmth)) or not all(0 <= v <= 2 for v in (brightness, contrast, saturation)) or not -1 <= warmth <= 1:
-            raise ValueError("颜色参数超出范围")
+            raise ValueError(tr("颜色参数超出范围"))
         result = self.enhance(image, scale, strength, progress) if strength > 0 or scale != 1 else image.copy()
         alpha = result.getchannel("A") if result.mode == "RGBA" else None
         rgb = result.convert("RGB")
@@ -225,7 +226,7 @@ class RestorationEngine:
         session = self.session(config.deepcreampy_mosaic_model if mosaic else config.deepcreampy_bar_model)
         count, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), 8)
         if count > 257:
-            raise ValueError("选区碎片过多，请用画笔选择需要修复的主要区域（最多 256 个）。")
+            raise ValueError(tr("选区碎片过多，请用画笔选择需要修复的主要区域（最多 256 个）。"))
         for label in range(1, count):
             x, y, width, height, _ = stats[label]
             side = max(256, int(max(width, height) * 1.5))
@@ -242,7 +243,7 @@ class RestorationEngine:
             feed = (crop * 2 - 1)[None]
             output = session.run(["add:0"], {"Placeholder:0": feed, "Placeholder_1:0": feed, "Placeholder_2:0": keep[None]})[0][0]
             if output.shape != (256, 256, 3) or not np.isfinite(output).all():
-                raise ValueError("模型返回无效结果，请改用周边颜色补全。")
+                raise ValueError(tr("模型返回无效结果，请改用周边颜色补全。"))
             restored = Image.fromarray(np.clip((output + 1)*127.5, 0, 255).round().astype(np.uint8)).resize((cw, ch), Image.Resampling.BICUBIC)
             selected = labels[top:top+ch, left:left+cw] == label
             original_crop = np.asarray(image.convert("RGB"))[top:top+ch,left:left+cw]
@@ -262,9 +263,9 @@ class RestorationEngine:
     def enhance(self, image, scale=1, strength=0.6, progress=lambda value: None):
         """Tiled upstream 4x-Fatal-Pixels model; downsample to requested scale."""
         if scale not in (1, 2, 4) or not 0 <= strength <= 1:
-            raise ValueError("无效的倍率或增强强度。")
+            raise ValueError(tr("无效的倍率或增强强度。"))
         if image.width * image.height * scale * scale > MAX_PIXELS:
-            raise ValueError("输出超过 1600 万像素，请降低放大倍率。")
+            raise ValueError(tr("输出超过 1600 万像素，请降低放大倍率。"))
         session = self.session(config.esrgan_model)
         source = np.asarray(image.convert("RGB"))
         result = np.empty((image.height*scale, image.width*scale, 3), dtype=np.uint8)
@@ -281,7 +282,7 @@ class RestorationEngine:
                 output = session.run(None, {session.get_inputs()[0].name: tensor})[0]
                 expected = (1, 3, chunk.shape[0]*4, chunk.shape[1]*4)
                 if output.shape != expected or not np.isfinite(output).all():
-                    raise ValueError("超分辨率模型返回无效结果。")
+                    raise ValueError(tr("超分辨率模型返回无效结果。"))
                 output = np.clip(output[0].transpose(1, 2, 0)*255, 0, 255).round().astype(np.uint8)
                 restored = Image.fromarray(output).resize((chunk.shape[1]*scale, chunk.shape[0]*scale), Image.Resampling.LANCZOS)
                 region = np.asarray(restored)[(y-top0)*scale:(bottom-top0)*scale, (x-left0)*scale:(right-left0)*scale]
@@ -300,7 +301,7 @@ class RestorationEngine:
 def save_png(image, path, original_path=None):
     target = Path(path)
     if original_path and target.resolve() == Path(original_path).resolve():
-        raise ValueError("请另存为新文件，不能覆盖原图。")
+        raise ValueError(tr("请另存为新文件，不能覆盖原图。"))
     # Exclusive creation also protects existing outputs without a race window.
     with target.open("xb") as stream:
         image.save(stream, format="PNG")

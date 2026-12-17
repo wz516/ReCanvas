@@ -3,6 +3,7 @@
 Geometry candidates are rules, not calibrated model scores. Strict mode only
 flags these for review. Dark artwork is never filled just for being dark.
 """
+from restore_i18n import tr
 from dataclasses import dataclass
 import cv2
 import numpy as np
@@ -86,14 +87,14 @@ def detect_regions(image, settings, detect, progress=lambda stage, value: None):
     from restore_engine import detection_masks, expand_mask
     rgba=image.convert("RGBA")
     pixels=np.asarray(Image.alpha_composite(Image.new("RGBA",image.size,"white"),rgba).convert("RGB"))
-    progress("整图检测",0)
+    progress(tr("整图检测"),0)
     active,review=detection_masks(image,detect(pixels),settings)
     if not settings.detail:
         return DetectionResult(active,review,0,0)
     bars=bar_candidates(pixels) if settings.mode=="bar" else []
     windows=local_windows(pixels,bars)
     for index,(x1,y1,x2,y2) in enumerate(windows):
-        progress(f"小区域复检 {index+1}/{len(windows)}",(index+1)/(len(windows)+1))
+        progress(tr("小区域复检 {}/{}", index+1, len(windows)),(index+1)/(len(windows)+1))
         detection=detect(pixels[y1:y2,x1:x2])
         # Ignore masks touching artificial crop edges, where context is missing.
         masks=detection["masks"].copy()

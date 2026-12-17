@@ -1,4 +1,5 @@
 """Ordered comic inputs, bounded extraction, page jobs and verified CBZ export."""
+from restore_i18n import tr
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from pathlib import Path
@@ -55,10 +56,10 @@ def extract_archive(source, destination):
     source, destination = Path(source), Path(destination)
     ext = source.suffix.lower()
     if re.search(r"\.part\d+\.rar$", source.name, re.I):
-        raise ValueError("暂不支持分卷压缩包")
+        raise ValueError(tr("暂不支持分卷压缩包"))
     if ext in {".zip", ".cbz"}:
         if not zipfile.is_zipfile(source):
-            raise ValueError("扩展名与 ZIP/CBZ 实际格式不符")
+            raise ValueError(tr("扩展名与 ZIP/CBZ 实际格式不符"))
         with zipfile.ZipFile(source) as archive:
             with source.open("rb") as stream:
                 stream.seek(max(0, source.stat().st_size-65557))
@@ -68,21 +69,21 @@ def extract_archive(source, destination):
                 if tail[offset:offset+4] == b"PK\x05\x06" and offset+22+int.from_bytes(tail[offset+20:offset+22],"little") == len(tail):
                     disk, directory_disk, on_disk, total = struct.unpack_from("<4H",tail,offset+4)
                     if disk or directory_disk or on_disk != total:
-                        raise ValueError("暂不支持分卷 ZIP")
+                        raise ValueError(tr("暂不支持分卷 ZIP"))
                     break
             members = archive.infolist()
             if any(m.flag_bits & 1 for m in members):
-                raise ValueError("暂不支持加密压缩包")
+                raise ValueError(tr("暂不支持加密压缩包"))
             _validate_archive_members([(m.filename, m.is_dir(), m.file_size,
                                        stat.S_ISLNK(m.external_attr >> 16)) for m in members], destination)
             archive.extractall(destination)
     elif ext == ".7z":
         import py7zr
         if not py7zr.is_7zfile(source):
-            raise ValueError("扩展名与 7Z 实际格式不符")
+            raise ValueError(tr("扩展名与 7Z 实际格式不符"))
         with py7zr.SevenZipFile(source) as archive:
             if archive.needs_password():
-                raise ValueError("暂不支持加密压缩包")
+                raise ValueError(tr("暂不支持加密压缩包"))
             _validate_archive_members([(m.filename, m.is_directory, m.uncompressed,
                                        m.is_symlink or m.is_junction or m.is_socket)
                                       for m in archive.files], destination)
@@ -90,20 +91,20 @@ def extract_archive(source, destination):
     elif ext in {".rar", ".cbr"}:
         import rarfile
         if not rarfile.is_rarfile(source):
-            raise ValueError("扩展名与 RAR/CBR 实际格式不符")
+            raise ValueError(tr("扩展名与 RAR/CBR 实际格式不符"))
         rarfile.SEVENZIP_TOOL = config.resource_path("tools/7zip/7z.exe")
         rarfile.tool_setup(force=True)
         with rarfile.RarFile(source) as archive:
             if archive.needs_password():
-                raise ValueError("暂不支持加密压缩包")
+                raise ValueError(tr("暂不支持加密压缩包"))
             if len(archive.volumelist()) > 1 or any(m.flags & (rarfile.RAR_FILE_SPLIT_BEFORE | rarfile.RAR_FILE_SPLIT_AFTER) for m in archive.infolist()):
-                raise ValueError("暂不支持分卷压缩包")
+                raise ValueError(tr("暂不支持分卷压缩包"))
             _validate_archive_members([(m.filename, m.isdir(), m.file_size,
                                        m.is_symlink() or bool(getattr(m, "file_redir", None)))
                                       for m in archive.infolist()], destination)
             archive.extractall(destination)
     else:
-        raise ValueError("不支持的压缩格式")
+        raise ValueError(tr("不支持的压缩格式"))
     _validate_extracted_tree(destination)
 
 
@@ -120,7 +121,7 @@ def scan_input(path):
         elif source.is_file():
             root = source.parent
         else:
-            raise ValueError("输入不存在")
+            raise ValueError(tr("输入不存在"))
         paths, issues = [], []
         if source.is_file() and temporary is None:
             paths = [source]
@@ -129,12 +130,12 @@ def scan_input(path):
                 for name in list(directories):
                     item = Path(parent)/name
                     if item.is_symlink() or item.is_junction():
-                        issues.append(f"未读取链接目录：{item.relative_to(root)}")
+                        issues.append(tr("未读取链接目录：{}", item.relative_to(root)))
                         directories.remove(name)
                 for name in files:
                     item = Path(parent)/name
                     if item.is_symlink() or not _path_is_within(item, root):
-                        issues.append(f"未读取链接文件：{item.relative_to(root)}")
+                        issues.append(tr("未读取链接文件：{}", item.relative_to(root)))
                     else:
                         paths.append(item)
         pages = []
@@ -145,18 +146,18 @@ def scan_input(path):
                 try:
                     with Image.open(item) as image:
                         if getattr(image, "n_frames", 1) != 1:
-                            raise ValueError("暂不支持动画或多页图片")
+                            raise ValueError(tr("暂不支持动画或多页图片"))
                         if image.width * image.height > MAX_PIXELS:
-                            raise ValueError("图片超过 1600 万像素")
+                            raise ValueError(tr("图片超过 1600 万像素"))
                 except Exception as exc:
                     page.status, page.error = "失败", str(exc)
                 pages.append(page)
             elif item.suffix.lower() in ARCHIVES | UNSUPPORTED or re.search(r"\.(r\d+|z\d+|\d{3})$", item.name, re.I):
-                issues.append(f"不支持或不展开：{relative}")
+                issues.append(tr("不支持或不展开：{}", relative))
             elif item.name not in {"ComicInfo.xml", ".DS_Store", "Thumbs.db"}:
-                issues.append(f"未处理文件：{relative}")
+                issues.append(tr("未处理文件：{}", relative))
         if not pages and not issues:
-            issues.append("输入中没有支持的图片")
+            issues.append(tr("输入中没有支持的图片"))
         return Collection(source, pages, issues, temporary)
     except BaseException:
         if temporary:
@@ -185,12 +186,12 @@ class BatchJob:
     def __init__(self, collection, settings, output_parent):
         parent = Path(output_parent).resolve()
         if collection.source.is_dir() and _path_is_within(parent, collection.source):
-            raise ValueError("输出目录不能位于输入文件夹内部")
+            raise ValueError(tr("输出目录不能位于输入文件夹内部"))
         if not parent.is_dir():
-            raise ValueError("请选择已存在的输出文件夹")
+            raise ValueError(tr("请选择已存在的输出文件夹"))
         self.collection, self.settings = collection, settings
         name = collection.source.stem if collection.source.is_file() else collection.source.name
-        self.directory = parent/f"{name}_修复_{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:6]}"
+        self.directory = parent/f"{name}_{tr('修复')}_{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:6]}"
         self.directory.mkdir()
         self.images = self.directory/"images"
         self.images.mkdir()
@@ -204,7 +205,7 @@ class BatchJob:
         content = {"source": str(self.collection.source), "settings": asdict(self.settings),
                    "issues": self.collection.issues, "package_error": self.package_error,
                    "cbz": str(self.cbz) if self.cbz else None,
-                   "pages": [{**asdict(p), "path": str(p.path)} for p in self.pages]}
+                   "pages": [{**asdict(p), "status": tr(p.status), "path": str(p.path)} for p in self.pages]}
         temp = self.directory/"report.json.tmp"
         temp.write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
         temp.replace(self.directory/"report.json")
@@ -221,11 +222,11 @@ class BatchJob:
                 continue
             temporary = None
             try:
-                progress(index, len(self.pages), "读取图片", 0)
+                progress(index, len(self.pages), tr("读取图片"), 0)
                 image = load_image(page.path)
                 needed = image.width * image.height * (self.settings.scale if self.settings.mode == "mosaic" else 1)**2 * 5
                 if shutil.disk_usage(self.directory).free < needed + ARCHIVE_FREE_SPACE_RESERVE_BYTES:
-                    raise OSError("输出磁盘空间不足")
+                    raise OSError(tr("输出磁盘空间不足"))
                 if cached and page.relative == cached[0] and self.settings == cached[1]:
                     result = cached[2]
                 else:
@@ -237,7 +238,7 @@ class BatchJob:
                 save_png(result.image, temporary)
                 # Windows rename refuses existing destinations; task directory is unique.
                 if target.exists():
-                    raise FileExistsError(f"结果已存在：{target}")
+                    raise FileExistsError(tr("结果已存在：{}", target))
                 temporary.rename(target)
                 page.status, page.error, page.summary, page.output = "完成", "", result.summary, str(target)
             except Exception as exc:
@@ -245,10 +246,10 @@ class BatchJob:
                 if temporary and temporary.exists():
                     temporary.unlink()
             self.report()
-            progress(index+1, len(self.pages), f"完成 {sum(p.status == '完成' for p in self.pages)} / 失败 {sum(p.status == '失败' for p in self.pages)}", 0)
+            progress(index+1, len(self.pages), tr("完成 {} / 失败 {}", sum(p.status == '完成' for p in self.pages), sum(p.status == '失败' for p in self.pages)), 0)
         if self.pages and all(p.status == "完成" for p in self.pages) and not self.collection.issues and not self.stop.is_set():
             try:
-                progress(len(self.pages), len(self.pages), "正在打包并校验 CBZ", 0)
+                progress(len(self.pages), len(self.pages), tr("正在打包并校验 CBZ"), 0)
                 self.package()
             except Exception as exc:
                 self.package_error = str(exc)
@@ -260,7 +261,7 @@ class BatchJob:
             return
         required = sum(Path(p.output).stat().st_size for p in self.pages)
         if shutil.disk_usage(self.directory).free < required + ARCHIVE_FREE_SPACE_RESERVE_BYTES:
-            raise OSError("空间不足以生成漫画包；图片结果已保留")
+            raise OSError(tr("空间不足以生成漫画包；图片结果已保留"))
         temporary = self.directory/"comic.cbz.partial"
         try:
             with zipfile.ZipFile(temporary, "x", compression=zipfile.ZIP_STORED) as archive:
@@ -268,10 +269,10 @@ class BatchJob:
                     archive.write(page.output, name)
             with zipfile.ZipFile(temporary) as archive:
                 if archive.namelist() != cbz_names(self.pages) or archive.testzip() is not None:
-                    raise ValueError("CBZ 完整性校验失败")
+                    raise ValueError(tr("CBZ 完整性校验失败"))
             target = self.directory/"comic.cbz"
             if target.exists():
-                raise FileExistsError("漫画包已存在")
+                raise FileExistsError(tr("漫画包已存在"))
             temporary.rename(target)
             self.cbz = target
         finally:

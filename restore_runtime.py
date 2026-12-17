@@ -1,4 +1,5 @@
 """GPU sessions for detection/enhancement; legacy bar stays on CPU."""
+from restore_i18n import tr
 import json
 import os
 from pathlib import Path
@@ -23,7 +24,7 @@ def prepare():
         _prepared = True
         ort.set_default_logger_severity(3)
         if "CUDAExecutionProvider" not in ort.get_available_providers():
-            _note = "CPU 推理环境"
+            _note = tr("CPU 推理环境")
             return
         # Optional local runtime location, kept separate from portable source config.
         settings = Path(__file__).with_name("runtime.local.json")
@@ -62,7 +63,7 @@ def prepare():
             else:
                 ort.preload_dlls(directory=location)
         except Exception as exc:
-            _note = f"GPU 运行库加载失败，将尝试 CPU：{exc}"
+            _note = tr("GPU 运行库加载失败，将尝试 CPU：{}", exc)
 
 
 def create_session(model):
@@ -83,11 +84,11 @@ def create_session(model):
     except Exception as exc:
         if len(providers) == 1:
             raise
-        _note = f"GPU 初始化失败，已切回 CPU：{exc}"
+        _note = tr("GPU 初始化失败，已切回 CPU：{}", exc)
         session = ort.InferenceSession(str(model), sess_options=options, providers=["CPUExecutionProvider"])
     active = session.get_providers()
     if not legacy and len(providers)>1 and "CUDAExecutionProvider" not in active:
-        _note = "GPU 会话未启用，已回退 CPU；请检查 CUDA 12 / cuDNN 9 运行库与 GPU 版依赖。"
+        _note = tr("GPU 会话未启用，已回退 CPU；请检查 CUDA 12 / cuDNN 9 运行库与 GPU 版依赖。")
     _devices[Path(model).name] = "GPU" if "CUDAExecutionProvider" in active else "CPU"
     session.disable_fallback()
     return ManagedSession(session, model, options)
@@ -108,7 +109,7 @@ class ManagedSession:
         except Exception as exc:
             if "CUDAExecutionProvider" not in self.session.get_providers():
                 raise
-            _note = f"GPU 执行失败，已切回 CPU：{exc}"
+            _note = tr("GPU 执行失败，已切回 CPU：{}", exc)
             self.session = ort.InferenceSession(self.model, sess_options=self.options,
                                                providers=["CPUExecutionProvider"])
             _devices[Path(self.model).name] = "CPU"
@@ -117,11 +118,11 @@ class ManagedSession:
 
 def device_label():
     if _devices:
-        labels = {"animevideov3.onnx": "动漫超分", "weights.onnx": "检测", "4x-Fatal-Pixels.onnx": "增强",
-                  "bar.onnx": "原版补全", "mosaic.onnx": "马赛克", "lama-manga.onnx": "LaMa补全"}
+        labels = {"animevideov3.onnx": tr("动漫超分"), "weights.onnx": tr("检测"), "4x-Fatal-Pixels.onnx": tr("增强"),
+                  "bar.onnx": tr("原版补全"), "mosaic.onnx": tr("马赛克"), "lama-manga.onnx": tr("LaMa补全")}
         parts = list(dict.fromkeys(f"{labels.get(name, name)} {device}" for name, device in _devices.items()))
         return " · ".join(parts)
-    return "自动选择计算设备"
+    return tr("自动选择计算设备")
 
 
 def diagnostics():

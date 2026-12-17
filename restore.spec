@@ -10,7 +10,7 @@ models = ('mrcnn/weights.onnx', 'deepcreampy/bar.onnx', 'deepcreampy/mosaic.onnx
 data = [(str(root / 'models' / name), 'models/' + name.split('/')[0]) for name in models]
 data += [(str(p), 'models/' + folder) for folder in ('anime', 'lama')
          for p in (root / 'models' / folder).iterdir() if p.suffix in ('.txt', '.md', '.json')]
-data += [(str(root / name), '.') for name in ('LICENSE', 'README_RESTORE.md')]
+data += [(str(root / name), '.') for name in ('LICENSE', 'README_RESTORE.md', 'README_RESTORE.en.md')]
 gpu = [(str(p), 'gpu') for p in (site / 'nvidia').rglob('*.dll')
        if p.name.startswith(('cublas', 'cudart', 'cufft64', 'cudnn', 'nvrtc'))
        and p.name not in ('cudnn_adv64_9.dll', 'nvrtc64_120_0.alt.dll')]

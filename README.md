@@ -2,29 +2,29 @@
 
 # 拾绘 ReCanvas
 
-**在本机修复一幅插画，或按章节处理整本漫画。**
+**在本机修复插画和漫画，按章节导出整本 CBZ。**
 
-Windows x64　·　Python 3.12　·　ONNX Runtime　·　CPU / NVIDIA GPU
+Restore illustrations and manga locally on Windows. Preview one page, then export the whole book as a CBZ.
 
-[**下载 Windows x64 便携版**](https://github.com/wz516/ReCanvas/releases/download/v1.0.0/ReCanvas-1.0.0-Win64-GPU.7z)　·　[快速开始](#快速开始)　·　[使用手册](README_RESTORE.md)　·　[模型与常见问题](README_RESTORE.md#模型与依赖)　·　[English](README.en.md)
+[**下载 / Download for Windows x64**](https://github.com/wz516/ReCanvas/releases/latest/download/ReCanvas-Win64-GPU.7z)　·　[**English**](README.en.md)　·　[中文手册](README_RESTORE.md)　·　[User guide](README_RESTORE.en.md)
 
-<img src="docs/workspace.png" width="1080" alt="拾绘工作台，左侧选择黑块与色条模式，右侧在落日插画上以紫色标出待修复区域">
+简体中文 / English　·　Offline　·　ONNX Runtime　·　CPU / NVIDIA GPU
 
 </div>
 
-拾绘是一款面向插画、漫画扫描页和图包的本地桌面工具。先在一页上查看自动选区，必要时用画笔修正，再把同一组参数应用到整部漫画。图片留在本机，模型就绪后可离线修复。
-
-## 先看一个例子
-
-| [输入示例](docs/demo-source.png) | [实际输出](docs/demo-result.png) |
+| 修复前 · Before | 实际输出 · After |
 | :---: | :---: |
-| ![落日下缘带黑条的风景插画](docs/demo-source.png) | ![使用 LaMa 补全后的风景插画](docs/demo-result.png) |
+| ![带黑条的示例图](docs/demo-source.png) | ![LaMa inpainting result](docs/demo-result.png) |
 
 这是随仓库提供的合成测试页。打开左图，保持默认的「黑块／色条」「LaMa 动漫补全」「小区域加强」，点击「自动修复 · 试修当前页」。放大检查太阳下缘与山脊的交界，再切换到「检测区域」看看飞鸟有没有被误选。
 
 > **修复结果是模型推测。** 大面积遮挡和重度马赛克会丢失原始信息。五官、文字、发丝、细线可能与原画不同。请保留原件，仅处理有权编辑的内容。
 
 ## 选哪种方式
+
+![拾绘修复界面与检测选区](docs/workspace.png)
+
+右上角点击 **English** 或 **简体中文**，可在空闲时切换语言。下次启动沿用上次选择。图片和漫画都在本机处理。
 
 | 想完成的事 | 从这里开始 |
 | --- | --- |
@@ -37,7 +37,7 @@ Windows x64　·　Python 3.12　·　ONNX Runtime　·　CPU / NVIDIA GPU
 
 ### 直接运行 Windows 版
 
-1. 下载 [拾绘 ReCanvas v1.0.0 · GPU 版，约 1.49 GiB](https://github.com/wz516/ReCanvas/releases/download/v1.0.0/ReCanvas-1.0.0-Win64-GPU.7z)，或前往 [Releases](https://github.com/wz516/ReCanvas/releases/latest) 核对 SHA-256。`Source code` 是源码。
+1. 下载 [拾绘 ReCanvas v1.1.0 · GPU 版，约 1.49 GiB](https://github.com/wz516/ReCanvas/releases/latest/download/ReCanvas-Win64-GPU.7z)，或前往 [Releases](https://github.com/wz516/ReCanvas/releases/latest) 核对 SHA-256。`Source code` 是源码。
 2. 用 [7-Zip](https://www.7-zip.org/) 或支持 7z 的解压工具，将整个压缩包解压到本地可写目录。请预留至少 6 GB 空间。
 3. 打开 `ReCanvas` 文件夹并双击 `ReCanvas.exe`，保留旁边的 `_internal` 文件夹。内含运行环境、模型与解压工具，无需另装 Python 或 CUDA Toolkit。
 4. 使用兼容 NVIDIA 驱动时自动尝试 GPU 推理，否则使用 CPU。原版黑条补全固定使用 CPU。首次加载稍慢，试修后可在状态栏确认设备。
@@ -76,7 +76,7 @@ py -3.12 -m venv .restore-venv
 
 | 文件 | 用途 |
 | --- | --- |
-| `restore_app.py`、`restore_ui.py` | 工作台、交互、异步任务与预览 |
+| `restore_app.py`、`restore_ui.py`、`restore_i18n.py` | 工作台、交互、异步任务与预览 |
 | `restore_detection.py`、`restore_engine.py` | 自动检测、选区和局部修复 |
 | `restore_lama.py`、`restore_mosaic.py`、`restore_runtime.py` | 模型推理、马赛克网格与设备管理 |
 | `restore_archive.py`、`restore_collection.py` | 解压校验、排序、批量任务和 CBZ |

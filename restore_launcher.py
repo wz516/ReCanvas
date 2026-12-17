@@ -1,4 +1,5 @@
 """Frozen desktop entry point and opt-in distribution smoke check."""
+from restore_i18n import tr
 import sys
 import os
 import traceback
@@ -57,5 +58,7 @@ if __name__ == "__main__":
         (log / "startup-error.log").write_text(traceback.format_exc(), encoding="utf-8")
         if "--verify-package" not in sys.argv:
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None, f"启动失败，详情见：{log / 'startup-error.log'}", "拾绘 ReCanvas", 16)
+            import restore_i18n
+            restore_i18n.language = restore_i18n.preferred_language()
+            ctypes.windll.user32.MessageBoxW(None, tr("启动失败，详情见：{}", log / 'startup-error.log'), "拾绘 ReCanvas", 16)
         sys.exit(1)

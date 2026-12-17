@@ -1,4 +1,5 @@
 """Estimate the pixelation lattice from selected edges, then conserve block colours."""
+from restore_i18n import tr
 import cv2
 import numpy as np
 from PIL import Image
@@ -51,7 +52,7 @@ def anime(engine, rgb):
             tensor = tile.transpose(2,0,1)[None].astype(np.float32)/255
             pred = session.run(None,{session.get_inputs()[0].name:tensor})[0]
             if pred.shape != (1,3,1024,1024) or not np.isfinite(pred).all():
-                raise ValueError("动漫超分模型返回异常")
+                raise ValueError(tr("动漫超分模型返回异常"))
             area = result[y*2:y*2+432,x*2:x*2+432]
             dh,dw = area.shape[:2]
             core = pred[0,:,80:80+2*dh,80:80+2*dw].transpose(1,2,0)

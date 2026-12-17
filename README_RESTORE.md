@@ -2,7 +2,11 @@
 
 [返回项目首页](README.md) · [首次安装](README.md#快速开始) · [单页修复](#单页修复) · [压缩包与章节](#压缩包与章节) · [排查问题](#排查问题)
 
+[English user guide](README_RESTORE.en.md)
+
 ## 第一次运行
+
+**切换语言**　首次启动时，中文 Windows 默认使用简体中文，其他系统语言默认使用英文。空闲时点击右上角的 **English** 或 **简体中文** 即时切换，保留当前页、选区、预览和参数。偏好保存在 `%LOCALAPPDATA%\ReCanvas\language.txt`。Windows 原生对话框跟随系统语言，已有的记录和报告沿用生成时的语言。
 
 **便携版**　从 [Releases](https://github.com/wz516/ReCanvas/releases/latest) 下载 Windows x64 压缩包，完整解压后双击 `ReCanvas.exe`。请保留 `_internal` 目录。便携版已带模型和 7-Zip 组件，可直接跳到「单页修复」。如遇缺失运行库，请先确保完整解压，并检查 Windows 的 Microsoft Visual C++ x64 运行库和 NVIDIA 驱动。
 

@@ -1,4 +1,6 @@
-"""Chinese desktop restoration workspace for Aletheia-Lens."""
+"""ReCanvas desktop restoration workspace."""
+from restore_i18n import tr
+import restore_i18n as i18n
 import queue
 import sys
 import threading
@@ -16,7 +18,8 @@ from restore_ui import build_workspace, draw_empty, slider_keys
 class RestoreApp:
     def __init__(self, root):
         self.root = root
-        root.title("拾绘 ReCanvas · 插画修复工作台")
+        i18n.language = i18n.preferred_language()
+        self.choices = []
         root.geometry(f"{min(1420, root.winfo_screenwidth()-80)}x{min(920, root.winfo_screenheight()-100)}")
         root.minsize(1040, 700)
         root.configure(bg="#101522")
@@ -44,7 +47,6 @@ class RestoreApp:
         self.view = tk.StringVar(value="选区")
         self.brush = tk.IntVar(value=24)
         self.threshold = tk.IntVar(value=24)
-        self.method = tk.StringVar(value="周边颜色补全")
         self.scale = tk.StringVar(value="1")
         self.strength = tk.DoubleVar(value=0.35)
         self.brightness = tk.DoubleVar(value=1)
@@ -52,12 +54,13 @@ class RestoreApp:
         self.saturation = tk.DoubleVar(value=1)
         self.warmth = tk.DoubleVar(value=0)
         self.adjust_scope = tk.StringVar(value="整图")
-        self.status = tk.StringVar(value="打开一张图片，开始修复。所有处理都在本机完成。")
+        self.status = tk.StringVar(value=tr("打开一张图片，开始修复。所有处理都在本机完成。"))
         self.zoom = 1.0
         self.offset = (0, 0)
         self.last = None
         self.controls = []
         build_workspace(self)
+        self.translate_workspace()
         root.bind("<Control-z>", lambda event: self.undo())
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(100, self.poll)
@@ -81,7 +84,7 @@ class RestoreApp:
 
     def update_context(self):
         if self.original is None:
-            self.preview_info.set("导入后，在这里检查每一处细节")
+            self.preview_info.set(tr("导入后，在这里检查每一处细节"))
         else:
             name = self.path.name
             if len(name) > 40:
@@ -89,8 +92,39 @@ class RestoreApp:
             self.preview_info.set(f"{name}    ·    {self.original.width} × {self.original.height} px")
         self.refresh_actions()
 
+    def translate_workspace(self):
+        self.root.title(tr("拾绘 ReCanvas · 插画修复工作台"))
+        self.language_button.configure(text="English" if i18n.language == "zh" else "简体中文")
+        for widget, key in self.labels:
+            widget.configure(text="\n".join(tr(part) for part in key.split("\n")))
+        for combo, variable, values in self.choices:
+            combo.configure(values=[tr(v) for v in values])
+            combo.current(values.index(variable.get()))
+        self.aux_toggle.configure(text=tr("收起调整工具  −") if self.aux.winfo_manager() else tr("展开调整工具  ＋"))
+        if self.collection and self.collection.pages:
+            self.refresh_pages()
+        else:
+            self.page_list.set(tr("等待导入 · 单图 / 漫画文件夹 / 压缩包"))
+        self.update_context()
+        self.draw()
+
+    def switch_language(self):
+        if self.busy:
+            return
+        i18n.language = "en" if i18n.language == "zh" else "zh"
+        self.translate_workspace()
+        self.stage_info.set(tr("准备就绪"))
+        self.status.set(tr("已切换语言，当前页面和设置已保留。") if self.collection else tr("打开一张图片，开始修复。所有处理都在本机完成。"))
+        try:
+            i18n.PREFERENCE.parent.mkdir(parents=True, exist_ok=True)
+            i18n.PREFERENCE.write_text(i18n.language, encoding="utf-8")
+        except OSError:
+            self.status.set(tr("无法保存语言偏好，下次启动将重新选择。"))
+
     def combo(self, parent, variable, values):
-        widget = ttk.Combobox(parent, textvariable=variable, values=values, state="readonly", font=("Microsoft YaHei UI", 10))
+        widget = ttk.Combobox(parent, state="readonly", font=("Microsoft YaHei UI", -14))
+        self.choices.append((widget, variable, values))
+        widget.bind("<<ComboboxSelected>>", lambda e: variable.set(values[widget.current()]))
         widget.pack(fill="x", pady=3)
         self.controls.append(widget)
 
@@ -104,7 +138,7 @@ class RestoreApp:
         if self.busy:
             return False
         if self.working is None:
-            self.status.set("请先打开一张图片。")
+            self.status.set(tr("请先打开一张图片。"))
             return False
         return True
 
@@ -117,9 +151,9 @@ class RestoreApp:
     def open_image(self):
         if self.busy:
             return
-        if self.dirty and not messagebox.askyesno("尚未保存", "当前结果尚未保存，仍要打开另一张图片吗？"):
+        if self.dirty and not messagebox.askyesno(tr("尚未保存"), tr("当前结果尚未保存，仍要打开另一张图片吗？")):
             return
-        path = filedialog.askopenfilename(filetypes=[("图片与漫画包", "*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff *.zip *.cbz *.rar *.cbr *.7z"), ("所有文件", "*.*")])
+        path = filedialog.askopenfilename(filetypes=[(tr("图片与漫画包"), "*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff *.zip *.cbz *.rar *.cbr *.7z"), (tr("所有文件"), "*.*")])
         if path:
             self.import_input(path)
 
@@ -136,7 +170,7 @@ class RestoreApp:
         self.dirty = False
         self.view.set("选区")
         self.fit()
-        self.status.set(f"{self.path.name}  ·  {image.width} × {image.height}  ·  选择模式，点击自动修复。")
+        self.status.set(f"{self.path.name}  ·  {image.width} × {image.height}  ·  " + tr("选择模式，点击自动修复。"))
         self.update_context()
 
     def fit(self):
@@ -194,7 +228,7 @@ class RestoreApp:
             self.last = (event.x, event.y)
             return
         if self.view.get() != "选区":
-            self.status.set("请切换到“选区”视图后绘制。")
+            self.status.set(tr("请切换到“选区”视图后绘制。"))
             return
         x, y = self.point(event)
         if not (0 <= x < self.original.width and 0 <= y < self.original.height):
@@ -233,7 +267,7 @@ class RestoreApp:
             self.mask = dark_candidates(self.original, int(float(self.threshold.get())))
             self.cached = None
             self.view.set("选区")
-            self.status.set("紫色为候选暗区：请擦除头发、描边、阴影等正常内容，再点击修复。")
+            self.status.set(tr("紫色为候选暗区：请擦除头发、描边、阴影等正常内容，再点击修复。"))
             self.refresh_actions()
             self.draw()
 
@@ -258,7 +292,7 @@ class RestoreApp:
             self.working, self.mask, self.dirty, self.cached, self.review_mask, self.adjustment_base = self.history.pop()
             self.view.set("选区")
             self.fit()
-            self.status.set("已撤销上一步。")
+            self.status.set(tr("已撤销上一步。"))
             self.refresh_actions()
 
     def run(self, title, operation, completion=None):
@@ -267,7 +301,7 @@ class RestoreApp:
         self.completion = completion
         self.busy = True
         self.stage_info.set(title)
-        self.status.set(title + " · 正在本机处理，请稍候。")
+        self.status.set(title + " · " + tr("正在本机处理，请稍候。"))
         self.progress["value"] = 0
         for widget in self.controls:
             widget.configure(state="disabled")
@@ -289,7 +323,7 @@ class RestoreApp:
             image = base.copy()
             region = self.mask.copy() if self.adjust_scope.get() == "仅修复区域" else None
             if region is not None and not region.any():
-                self.status.set("还没有修复选区，请先修复或改选整图调整。")
+                self.status.set(tr("还没有修复选区，请先修复或改选整图调整。"))
                 return
             values = (int(self.scale.get()), self.strength.get(), self.brightness.get(), self.contrast.get(), self.saturation.get(), self.warmth.get())
             def operation(progress):
@@ -306,8 +340,8 @@ class RestoreApp:
                 self.dirty = True
                 self.view.set("工作图")
                 self.fit()
-                self.status.set("已更新当前页画质；基于调整前结果生成，可改参数再次预览。批量修复不包含此页画质调整。")
-            self.run("正在调整清晰度与颜色", operation, completed)
+                self.status.set(tr("已更新当前页画质；基于调整前结果生成，可改参数再次预览。批量修复不包含此页画质调整。"))
+            self.run(tr("正在调整清晰度与颜色"), operation, completed)
 
     def reset_adjustments(self):
         if not self.ready():
@@ -330,7 +364,7 @@ class RestoreApp:
                     continue
                 if kind == "status":
                     self.status.set(value)
-                    self.stage_info.set("正在处理")
+                    self.stage_info.set(tr("正在处理"))
                     continue
                 if kind == "done":
                     try:
@@ -344,13 +378,13 @@ class RestoreApp:
                             self.fit()
                         self.progress["value"] = 100
                     except Exception as exc:
-                        self.status.set("结果显示失败；可查看已保存的批量结果。")
-                        messagebox.showerror("结果显示失败", str(exc))
+                        self.status.set(tr("结果显示失败；可查看已保存的批量结果。"))
+                        messagebox.showerror(tr("结果显示失败"), str(exc))
                 else:
-                    self.status.set("处理失败；工作图已保留。")
-                    messagebox.showerror("处理失败", value)
+                    self.status.set(tr("处理失败；工作图已保留。"))
+                    messagebox.showerror(tr("处理失败"), value)
                 self.busy = False
-                self.stage_info.set("处理完成" if kind == "done" else "需要检查")
+                self.stage_info.set(tr("处理完成") if kind == "done" else tr("需要检查"))
                 for widget in self.controls:
                     widget.configure(state="readonly" if isinstance(widget, ttk.Combobox) else "normal")
                 self.refresh_actions()
@@ -364,24 +398,24 @@ class RestoreApp:
     def save(self):
         if not self.ready():
             return
-        path = filedialog.asksaveasfilename(defaultextension=".png", initialfile=self.path.stem+"_restored.png", filetypes=[("PNG 图片", "*.png")])
+        path = filedialog.asksaveasfilename(defaultextension=".png", initialfile=self.path.stem+"_restored.png", filetypes=[(tr("PNG 图片"), "*.png")])
         if path:
             try:
                 save_png(self.working, path, self.path)
                 self.dirty = False
-                self.status.set("已保存：" + path)
+                self.status.set(tr("已保存：") + path)
             except FileExistsError:
-                messagebox.showerror("请使用新文件名", "文件已存在。为保留原图和已有结果，请另取文件名。")
+                messagebox.showerror(tr("请使用新文件名"), tr("文件已存在。为保留原图和已有结果，请另取文件名。"))
             except Exception as exc:
-                messagebox.showerror("保存失败", str(exc))
+                messagebox.showerror(tr("保存失败"), str(exc))
 
     def close(self):
         if self.busy:
-            if messagebox.askyesno("正在处理", "完成当前处理后关闭？已完成的批量结果会保留。"):
+            if messagebox.askyesno(tr("正在处理"), tr("完成当前处理后关闭？已完成的批量结果会保留。")):
                 self.closing = True
                 self.stop_batch()
             return
-        if self.dirty and not messagebox.askyesno("尚未保存", "当前结果尚未保存，确定关闭吗？"):
+        if self.dirty and not messagebox.askyesno(tr("尚未保存"), tr("当前结果尚未保存，确定关闭吗？")):
             return
         self.cleanup()
 
@@ -401,24 +435,24 @@ class RestoreApp:
     def toggle_aux(self):
         if self.aux.winfo_manager():
             self.aux.pack_forget()
-            self.aux_toggle.configure(text="展开调整工具  ＋")
+            self.aux_toggle.configure(text=tr("展开调整工具  ＋"))
         else:
             self.aux.pack(fill="x")
-            self.aux_toggle.configure(text="收起调整工具  −")
+            self.aux_toggle.configure(text=tr("收起调整工具  −"))
             self.view.set("选区")
             self.draw()
 
     def open_folder(self):
         if self.busy:
             return
-        if self.dirty and not messagebox.askyesno("尚未保存", "切换输入会清除当前试修，继续吗？"):
+        if self.dirty and not messagebox.askyesno(tr("尚未保存"), tr("切换输入会清除当前试修，继续吗？")):
             return
         path = filedialog.askdirectory()
         if path:
             self.import_input(path)
 
     def import_input(self, path):
-        self.run("正在导入与检查页序", lambda progress: scan_input(path), self.imported)
+        self.run(tr("正在导入与检查页序"), lambda progress: scan_input(path), self.imported)
 
     def imported(self, collection):
         if self.collection:
@@ -436,12 +470,14 @@ class RestoreApp:
             self.select_page(force=True)
         else:
             self.draw()
-        self.status.set(f"导入 {len(collection.pages)} 页，{len(collection.issues)} 项导入问题；选择一页试修。")
+        self.status.set(tr("导入 {} 页，{} 项导入问题；选择一页试修。", len(collection.pages), len(collection.issues)))
 
     def refresh_pages(self):
         if self.collection:
             pages = self.job.pages if self.job else self.collection.pages
-            self.page_list.configure(values=[f"{i+1} / {len(pages)} · {p.status} · {p.relative}" for i,p in enumerate(pages)])
+            self.page_list.configure(values=[f"{i+1} / {len(pages)} · {tr(p.status)} · {p.relative}" for i,p in enumerate(pages)])
+            if self.current_page is not None:
+                self.page_list.current(self.current_page)
 
     def select_page(self, event=None, force=False):
         if (self.busy and not force) or not self.collection:
@@ -449,7 +485,7 @@ class RestoreApp:
         index = self.page_list.current()
         if index < 0:
             return
-        if not force and self.dirty and not messagebox.askyesno("切换页面", "切换页面会清除当前未导出的试修，继续吗？"):
+        if not force and self.dirty and not messagebox.askyesno(tr("切换页面"), tr("切换页面会清除当前未导出的试修，继续吗？")):
             if self.current_page is not None:
                 self.page_list.current(self.current_page)
             return
@@ -465,7 +501,7 @@ class RestoreApp:
             self.original = self.working = None
             self.current_page = index
             self.draw()
-            self.status.set(f"此页无法读取：{exc}")
+            self.status.set(tr("此页无法读取：{}", exc))
 
     def auto_repair(self, manual=False):
         if not self.ready():
@@ -487,23 +523,24 @@ class RestoreApp:
             self.dirty = True
             self.view.set("工作图")
             self.fit()
-            self.status.set(result.summary)
-        self.run("正在自动修复", operation, completed)
+            from restore_runtime import device_label
+            self.status.set(result.summary + " · " + device_label())
+        self.run(tr("正在自动修复"), operation, completed)
 
     def start_batch(self):
         if self.busy or not self.collection or not self.collection.pages:
-            self.status.set("请先导入漫画图片。")
+            self.status.set(tr("请先导入漫画图片。"))
             return
         if self.cached is None or self.cached[1] != self.settings():
-            self.status.set("请先用当前参数试修一页，再处理全部。")
+            self.status.set(tr("请先用当前参数试修一页，再处理全部。"))
             return
-        output = filedialog.askdirectory(title="选择输出位置（不能位于输入文件夹内）")
+        output = filedialog.askdirectory(title=tr("选择输出位置（不能位于输入文件夹内）"))
         if not output:
             return
         try:
             self.job = BatchJob(self.collection, self.settings(), output)
         except Exception as exc:
-            messagebox.showerror("无法创建任务", str(exc))
+            messagebox.showerror(tr("无法创建任务"), str(exc))
             return
         self.execute_batch()
 
@@ -519,36 +556,37 @@ class RestoreApp:
             self.refresh_pages()
             self.dirty = False
             complete = sum(p.status == "完成" for p in value.pages)
-            self.status.set(f"完成 {complete}/{len(value.pages)} 页 · " + ("CBZ 已校验并导出" if value.cbz else "图片已保存；停止、失败或导入问题使 CBZ 暂未生成"))
-            messagebox.showinfo("批量结果", f"输出位置：{value.directory}\n完成 {complete}/{len(value.pages)} 页\n" + ("CBZ 已生成" if value.cbz else "查看结果清单了解未打包原因") + (f"\n打包失败：{value.package_error}" if value.package_error else ""))
-        self.run("开始逐页处理", operation, completed)
+            counts = tr("完成 {}/{} 页", complete, len(value.pages))
+            self.status.set(counts + " · " + (tr("CBZ 已校验并导出") if value.cbz else tr("图片已保存；停止、失败或导入问题使 CBZ 暂未生成")))
+            messagebox.showinfo(tr("批量结果"), tr("输出位置：{}", value.directory) + "\n" + counts + "\n" + (tr("CBZ 已生成") if value.cbz else tr("查看结果清单了解未打包原因")) + ("\n" + tr("打包失败：") + value.package_error if value.package_error else ""))
+        self.run(tr("开始逐页处理"), operation, completed)
 
     def retry_batch(self):
         if not self.busy and self.job:
             self.execute_batch(retry=True)
         elif not self.busy:
-            self.status.set("尚未创建批量任务。")
+            self.status.set(tr("尚未创建批量任务。"))
 
     def stop_batch(self):
         if self.job and self.busy:
             self.job.stop.set()
-            self.status.set("将在当前页完成后停止；已有结果保留。")
+            self.status.set(tr("将在当前页完成后停止；已有结果保留。"))
 
     def show_report(self):
         if not self.collection:
             return
         lines = list(self.collection.issues)
         pages = self.job.pages if self.job else self.collection.pages
-        lines.extend(f"{p.relative}：{p.error}" for p in pages if p.error)
+        lines.extend(f"{p.relative} · {p.error}" for p in pages if p.error)
         if self.job:
-            lines.insert(0, f"输出位置：{self.job.directory}")
+            lines.insert(0, tr("输出位置：{}", self.job.directory))
             if self.job.package_error:
-                lines.append("打包失败："+self.job.package_error)
+                lines.append(tr("打包失败：")+self.job.package_error)
         window = tk.Toplevel(self.root)
-        window.title("导入问题与结果清单")
+        window.title(tr("导入问题与结果清单"))
         text = tk.Text(window, wrap="word", width=90, height=25)
         text.pack(fill="both", expand=True)
-        text.insert("1.0", "\n".join(lines) or "没有导入问题或失败页面。")
+        text.insert("1.0", "\n".join(lines) or tr("没有导入问题或失败页面。"))
         text.configure(state="disabled")
 
 

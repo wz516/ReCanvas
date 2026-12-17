@@ -1,4 +1,7 @@
-拾绘 ReCanvas 图片与漫画修复
+拾绘 ReCanvas  ·  Illustration & comic restoration
+简体中文 / English  ·  Click English in the top right to switch languages.
+
+运行时可在右上角切换「English / 简体中文」，下次自动沿用。
 
 双击 ReCanvas.exe 启动，无需安装 Python。
 请保留同目录下的 _internal 文件夹，不能只复制 EXE。
@@ -21,3 +24,22 @@ LaMa可使用GPU；马赛克继续使用原专用模型。模型生成内容不�
 启动异常日志：%LOCALAPPDATA%\ReCanvas\startup-error.log
 本构建未购买商业代码签名证书。
 详细说明与 GPL-3.0 许可证位于 _internal 文件夹。
+
+English quick start
+
+1. Extract the entire package. Keep ReCanvas.exe and _internal together.
+   Double-click ReCanvas.exe. No separate Python or CUDA Toolkit setup is needed.
+2. Open an image, a folder, ZIP/CBZ, RAR/CBR or 7Z. Pick Solid blocks / bars
+   or Pixelation. Click Auto repair and check Original, Mask and Result.
+3. Purple marks repairs. Orange marks candidates for review. Correct the mask
+   with Brush or Eraser if necessary, then use Repair with current mask.
+4. Adjust clarity and color for this page if needed. Export a new PNG with Ctrl+S.
+   For a comic, preview one page, then use Repair all & export. Page color
+   adjustments are excluded from batch processing.
+5. A compatible NVIDIA driver enables GPU inference. Original bar inpainting
+   uses CPU. Processing stays local. Reconstructed details may differ from the
+   original. Keep source files. This portable build is unsigned.
+
+Full manuals and GPL-3.0 license are in _internal.
+https://github.com/wz516/ReCanvas
+Startup log  %LOCALAPPDATA%\ReCanvas\startup-error.log

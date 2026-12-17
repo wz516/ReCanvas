@@ -1,4 +1,5 @@
 """Visual system and layout for the local restoration workspace."""
+from restore_i18n import tr
 import tkinter as tk
 from tkinter import ttk
 from PIL import Image, ImageDraw, ImageTk
@@ -128,11 +129,9 @@ def build_workspace(app):
     c, root = COLORS, app.root
     setup_theme(app)
     root.configure(bg=c["background"])
-    app.source_title = tk.StringVar(value="尚未导入图片")
-    app.source_info = tk.StringVar(value="支持单图、漫画文件夹和压缩包")
-    app.preview_info = tk.StringVar(value="导入后，在这里检查每一处细节")
+    app.preview_info = tk.StringVar()
     app.zoom_info = tk.StringVar(value="—")
-    app.stage_info = tk.StringVar(value="准备就绪")
+    app.stage_info = tk.StringVar(value=tr("准备就绪"))
 
     def action(parent, text, command, primary=False, quiet=False, fill=True, width=None):
         widget = ttk.Button(parent, text=text, command=command,
@@ -178,6 +177,8 @@ def build_workspace(app):
     brand.pack(side="left")
     label(brand, "拾绘 ReCanvas", size=22, bold=True).pack(anchor="w")
     label(brand, "插画与漫画修复工作台", size=12, color=c["muted"]).pack(anchor="w", pady=(1, 0))
+    app.language_button = action(header, "", app.switch_language, quiet=True, fill=False)
+    app.language_button.pack(side="right", padx=(18, 0))
     app.save_button = action(header, "导出当前页", app.save, quiet=True, fill=False)
     app.save_button.pack(side="right", padx=(8, 0))
     action(header, "＋ 导入图片 / 漫画", app.open_image, primary=True, fill=False).pack(side="right", padx=(8, 0))
@@ -300,7 +301,6 @@ def build_workspace(app):
     app.page_row.pack(fill="x")
     app.page_list = ttk.Combobox(app.page_row, state="readonly", font=(FONT, -13))
     app.page_list.pack(fill="x", pady=(0, 14))
-    app.page_list.set("等待导入 · 单图 / 漫画文件夹 / 压缩包")
     app.page_list.bind("<<ComboboxSelected>>", app.select_page)
     app.controls.append(app.page_list)
     toolbar = tk.Frame(stage, bg=c["surface"], padx=22, pady=8)
@@ -345,6 +345,16 @@ def build_workspace(app):
     app.level.trace_add("write", lambda *args: app.refresh_actions())
     app.detail.trace_add("write", lambda *args: app.refresh_actions())
     app.scale.trace_add("write", lambda *args: app.refresh_actions())
+    # Keep the original labels so language changes need no widget rebuilds.
+    app.labels = []
+    def remember(parent):
+        for widget in parent.winfo_children():
+            if isinstance(widget, (tk.Label, ttk.Button, ttk.Radiobutton)) and not widget.cget("textvariable"):
+                key = widget.cget("text")
+                if key:
+                    app.labels.append((widget, key))
+            remember(widget)
+    remember(root)
     app.sync_mode()
 
 
@@ -365,7 +375,7 @@ def draw_empty(app):
         canvas.create_line(x+59, y-110, x+59, y-86, fill=c["accent"], width=2)
         canvas.create_line(x+47, y-98, x+71, y-98, fill=c["accent"], width=2)
     title_y = y-58 if compact else y+30
-    canvas.create_text(x, title_y, text="让每一页，重新清晰", font=(FONT, -24, "bold"), fill=c["ink"])
-    canvas.create_text(x, title_y+43, text="自动识别遮挡与马赛克，从一张试修开始。", font=(FONT, -14), fill=c["muted"])
+    canvas.create_text(x, title_y, text=tr("让每一页，重新清晰"), font=(FONT, -24, "bold"), fill=c["ink"])
+    canvas.create_text(x, title_y+43, text=tr("自动识别遮挡与马赛克，从一张试修开始。"), font=(FONT, -14), fill=c["muted"])
     canvas.create_window(x, title_y+98, window=app.empty_import, width=230, height=44)
     canvas.create_text(x, title_y+142, text="PNG · JPG · WEBP    /    ZIP · CBZ · RAR · 7Z", font=(FONT, -12), fill=c["muted"])

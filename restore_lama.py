@@ -1,4 +1,5 @@
 """512px Anime/Manga LaMa inference with native-coordinate compositing."""
+from restore_i18n import tr
 import cv2
 import numpy as np
 from PIL import Image
@@ -14,7 +15,7 @@ def fill(engine, image, mask, progress=lambda p: None):
         return image.copy()
     count, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), 8)
     if count > 257:
-        raise ValueError("选区碎片过多，最多支持256个区域。")
+        raise ValueError(tr("选区碎片过多，最多支持256个区域。"))
     session = engine.session(config.resource_path("models/lama/lama-manga.onnx"))
     pixels = np.array(image)
     rgb = Image.alpha_composite(Image.new("RGBA",image.size,"white"),image.convert("RGBA")).convert("RGB")
@@ -37,7 +38,7 @@ def fill(engine, image, mask, progress=lambda p: None):
                  "mask": holes.astype(np.float32)[None,None]}
         output = session.run(None,feeds)[0]
         if output.shape != (1,3,512,512) or not np.isfinite(output).all():
-            raise ValueError("LaMa模型返回无效结果；原图未修改。")
+            raise ValueError(tr("LaMa模型返回无效结果；原图未修改。"))
         restored = np.clip(output[0].transpose(1,2,0)[:rh,:rw]*255,0,255).round().astype(np.uint8)
         if (rw,rh)!=(cw,ch):
             restored = cv2.resize(restored,(cw,ch),interpolation=cv2.INTER_CUBIC)

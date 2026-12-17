@@ -1,16 +1,22 @@
 # ReCanvas · 拾绘
 
-[中文首页](README.md) · [Illustrated user guide in Chinese](README_RESTORE.md) · [Upstream](https://github.com/Cec1c/Aletheia-Lens)
+[中文首页](README.md) · [English user guide](README_RESTORE.en.md) · [Upstream](https://github.com/Cec1c/Aletheia-Lens)
 
-ReCanvas is a Windows desktop tool for restoring illustrations and comics locally. Preview one page, correct the mask if needed, and export a single PNG or a chapter-preserving folder and CBZ. The interface is in Simplified Chinese.
-
-![ReCanvas previewing a selection on a landscape illustration](docs/workspace.png)
+ReCanvas is a Windows desktop tool for restoring illustrations and comics locally. Preview one page, correct the mask if needed, and export a single PNG or a chapter-preserving folder and CBZ. Use **English** or **简体中文** at the top right to switch languages. ReCanvas remembers your choice.
 
 ## Windows x64 portable build
 
-[Download ReCanvas v1.0.0 with GPU support](https://github.com/wz516/ReCanvas/releases/download/v1.0.0/ReCanvas-1.0.0-Win64-GPU.7z) · [Release notes and SHA-256](https://github.com/wz516/ReCanvas/releases/latest)
+[Download ReCanvas v1.1.0 with GPU support](https://github.com/wz516/ReCanvas/releases/latest/download/ReCanvas-Win64-GPU.7z) · [Release notes and SHA-256](https://github.com/wz516/ReCanvas/releases/latest)
 
-Extract the complete 7z archive. Open `ReCanvas.exe` and keep `_internal` beside it. Allow 6 GB of free space. The package includes Python, ONNX weights, 7-Zip components and NVIDIA runtime libraries. A compatible NVIDIA driver enables GPU inference. CPU fallback is available. The interface is in Chinese.
+Extract the complete 7z archive. Open `ReCanvas.exe` and keep `_internal` beside it. Allow 6 GB of free space. The package includes Python, ONNX weights, 7-Zip components and NVIDIA runtime libraries. CPU fallback is available. Use a compatible NVIDIA driver for GPU acceleration. The original bar model runs on CPU.
+
+| Input | Actual LaMa result |
+| --- | --- |
+| ![Bar across the sun](docs/demo-source.png) | ![Inpainted sunset](docs/demo-result.png) |
+
+Try the input above using the default settings. Inspect the sun’s edge, the mountain contour and the small birds for missed or unwanted edits.
+
+![ReCanvas showing an automatically detected bar on a landscape illustration](docs/workspace-en.png)
 
 ## Run from source
 
@@ -30,10 +36,10 @@ Model setup downloads missing weights from GitHub and Hugging Face and verifies 
 
 ## First repair
 
-1. Press Ctrl+O and open [the included sample](docs/demo-source.png). Use **打开文件夹** to open a folder.
-2. Choose **黑块／色条** for solid bars or **马赛克** for pixelation. Click **自动修复 · 试修当前页**.
-3. Compare **原图** (input), **检测区域** (mask) and **修复结果** (output). Purple marks selected pixels. Orange marks candidates for review. Use the brush and eraser under **辅助调整** and apply **按当前选区重新修复**.
-4. Press Ctrl+S to export a new PNG. For comics, preview with your final settings, then choose **处理全部并导出** and select an output location outside the source folder.
+1. Press Ctrl+O and open [the included sample](docs/demo-source.png). Use **Open folder** to open a folder.
+2. Choose **Solid blocks / bars** for solid bars or **Pixelation** for pixelation. Click **Auto repair · Preview page**.
+3. Compare **Original**, **Mask** and **Result**. Purple marks selected pixels. Orange marks candidates for review. Use the brush and eraser under **Mask tools** and apply **Repair with current mask**.
+4. Press Ctrl+S to export a new PNG. For comics, preview with your final settings, then choose **Repair all & export** and select an output location outside the source folder.
 
 Current-page color and sharpness controls do not apply to batch jobs. A batch writes PNGs and `report.json`. It only publishes `comic.cbz` after all pages succeed and archive checks pass. Stop after a page and resume within the same session.
 
@@ -41,4 +47,6 @@ Supports PNG, JPEG, BMP, single-frame TIFF and WebP, folders, ZIP/CBZ, RAR/CBR a
 
 Reconstruction can invent details, particularly faces, text and line art. Keep your originals.
 
-ReCanvas derives from Aletheia-Lens under [GPL-3.0](LICENSE). Third-party software, fonts and model weights retain their own terms. See [model sources](README_RESTORE.md#模型与依赖).
+[Read the full guide](README_RESTORE.en.md) for settings, keyboard shortcuts and troubleshooting.
+
+ReCanvas derives from [Aletheia-Lens](https://github.com/Cec1c/Aletheia-Lens) under [GPL-3.0](LICENSE). Third-party software, fonts and model weights retain their own terms. See [model sources](README_RESTORE.md#模型与依赖).
