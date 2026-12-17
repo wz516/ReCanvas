@@ -7,6 +7,7 @@ SUPPORTED_IMAGE_EXTENSIONS = (
     ".jpeg",
     ".bmp",
     ".tiff",
+    ".tif",
     ".webp",
 )
 

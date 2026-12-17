@@ -27,7 +27,15 @@ _cfg = HentaiConfig()
 # ============================================================
 # ONNX 推理会话
 # ============================================================
-_onnx_session = create_session(config.mrcnn_model)
+_onnx_session = None
+
+
+def _get_session():
+    global _onnx_session
+    if _onnx_session is None:
+        from restore_runtime import create_session as create_restore_session
+        _onnx_session = create_restore_session(config.mrcnn_model)
+    return _onnx_session
 
 # ============================================================
 # 内联的 mrcnn 工具函数 (纯 numpy/cv2，零 TF/skimage 依赖)
@@ -273,7 +281,7 @@ def _detect_onnx(image):
         'input_image_meta': image_metas.astype(np.float32),
         'input_anchors': anchors.astype(np.float32),
     }
-    detections, mrcnn_mask = _onnx_session.run(
+    detections, mrcnn_mask = _get_session().run(
         ['mrcnn_detection', 'mrcnn_mask'],
         onnx_inputs,
     )

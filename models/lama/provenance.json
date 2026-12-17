@@ -1,0 +1,7 @@
+{
+  "source": "https://huggingface.co/mayocream/lama-manga-onnx",
+  "revision": "b55497aadbfcb9740e1ed16f008268d71b4f3f79",
+  "sha256": "4512adab295ee5a5e02ccd1bdf8d45dccbac88309d9cff1532ffd5de876f02a4",
+  "upstream": "https://huggingface.co/dreMaz/AnimeMangaInpainting",
+  "license": "ONNX repository: Apache-2.0; upstream weights: MIT"
+}

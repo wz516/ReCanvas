@@ -1,0 +1,7 @@
+# Verified on Python 3.12, Windows x64. Independent of legacy main.py deps.
+numpy==2.5.4
+pillow==13.0.0
+opencv-python-headless==5.0.0.93
+onnxruntime==1.31.0
+py7zr==0.21.0
+rarfile==4.2
