@@ -115,6 +115,8 @@ CBZ 内按层级添加零填充序号。只有所有页面完成、没有扫描�
 
 ## 测试与本地构建
 
+完整测试包含真实 RAR / CBR 解压用例。请先按[压缩包与章节](#压缩包与章节)配置 7-Zip，即使日常只处理 PNG。若提示 `rarfile.RarCannotExec: Cannot find working tool`，请确认两个文件都已复制到项目的 `tools/7zip/`。
+
 ```powershell
 .\.restore-venv\Scripts\python.exe -m unittest discover -s tests -p "test_restore_*.py"
 .\.restore-venv\Scripts\python.exe tools\verify_restore.py
