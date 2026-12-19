@@ -1,5 +1,7 @@
 # ReCanvas · 拾绘
 
+[21-second video (MP4)](https://raw.githubusercontent.com/wz516/ReCanvas/main/docs/demo.mp4) · [Coastal train sample](docs/seaside.png)
+
 [中文首页](README.md) · [English user guide](README_RESTORE.en.md) · [Upstream](https://github.com/Cec1c/Aletheia-Lens)
 
 ReCanvas is a Windows desktop tool for restoring illustrations and comics locally. Preview one page, correct the mask if needed, and export a single PNG or a chapter-preserving folder and CBZ. Use **English** or **简体中文** at the top right to switch languages. ReCanvas remembers your choice.

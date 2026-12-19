@@ -10,6 +10,8 @@ Restore illustrations and manga locally on Windows. Preview one page, then expor
 
 简体中文 / English　·　Offline　·　ONNX Runtime　·　CPU / NVIDIA GPU
 
+[观看 21 秒双语演示 / Watch demo (MP4)](https://raw.githubusercontent.com/wz516/ReCanvas/main/docs/demo.mp4)　·　[列车测试图](docs/seaside.png)
+
 </div>
 
 | 修复前 · Before | 实际输出 · After |

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾绘 ReCanvas — 离线插画与漫画修复 | Offline manga restoration</title>
+<meta name="description" content="开源的 Windows 插画与漫画修复工具。Restore illustrations and manga locally with automatic masking, LaMa inpainting, GPU acceleration and batch CBZ export.">
+<meta property="og:title" content="拾绘 ReCanvas · Offline illustration & manga restoration">
+<meta property="og:image" content="https://wz516.github.io/ReCanvas/after.webp">
+<meta name="theme-color" content="#f8faf6">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="mark" viewBox="0 0 40 40"><circle cx="16" cy="16" r="13" stroke-width="3.6"/><circle cx="25" cy="25" r="11" stroke="#69b697" stroke-width="3.6"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z" fill="currentColor"/></symbol>
+</svg>
+<header><div class="wrap">
+<a class="brand" href="#compare"><svg><use href="#mark"/></svg>拾绘 <b>ReCanvas</b></a>
+<nav><a href="#compare" data-en="Compare">修复对比</a><a href="#demo" data-en="Demo">功能演示</a><a href="#start" data-en="Get started">快速开始</a></nav>
+<div class="actions"><button id="lang" type="button" aria-label="中文 / English"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5q-9 9.5 0 19 9-9.5 0-19"/></svg><span data-en="中文">English</span></button><a href="https://github.com/wz516/ReCanvas">GitHub <svg><use href="#go"/></svg></a></div>
+</div></header>
+<main>
+<section id="compare" class="wrap hero">
+<div class="copy">
+<a class="version" href="https://github.com/wz516/ReCanvas/releases/latest"><i></i> ReCanvas v1.1.0 <span>·</span> <span data-en="Open source">免费开源</span></a>
+<h1><span data-en="Restore a page.">修好一幅画，</span><br><em data-en="Or a whole book.">也修整本漫画。</em></h1>
+<p data-en="Detect and fill solid bars, repair pixelation and refine colors on your PC. Preview one page, then export the entire comic as a CBZ.">自动识别黑条和马赛克，局部补全、调色、增强清晰度。先试修一页，再按章节导出整本 CBZ。图片始终留在本机。</p>
+<div class="buttons"><a class="primary" href="https://github.com/wz516/ReCanvas/releases/latest/download/ReCanvas-Win64-GPU.7z"><svg><use href="#down"/></svg><span data-en="Windows download">下载 Windows 版</span></a>
+<a class="watch" href="#demo"><svg><use href="#play"/></svg><span data-en="Watch demo">观看演示</span></a></div>
+<small>Windows 10 / 11 x64　 ·　 1.49 GiB　 ·　 CPU / NVIDIA GPU</small>
+</div>
+<figure>
+<div class="scene" id="scene">
+<img id="out" src="after.webp" alt="ReCanvas 修复后 / After repair" fetchpriority="high">
+<img id="input" src="before.webp" alt="带遮挡的输入 / Test input" fetchpriority="high">
+<span class="tag before" data-en="Before">修复前</span><span class="tag after" data-en="After">修复后</span>
+<div class="line"><span><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></span></div>
+<input type="range" id="split" min="0" max="100" value="50" aria-label="修复前后对比 / Before and after">
+</div>
+<figcaption><div class="samples"><button aria-pressed="true" data-en="Coastal train">海边列车</button><button aria-pressed="false" data-en="Sunset">山间落日</button></div>
+<span data-en="Drag to compare">左右拖动对比</span></figcaption>
+</figure></section>
+<section class="explain wrap"><div><strong data-en="Local processing">离线运行</strong><p data-en="Models run on your computer. No uploads or account required.">模型随便携版提供，无需注册或上传图片。</p></div><div><strong data-en="Precise masks">精细选区</strong><p data-en="Auto-detect small targets. Brush or erase to correct the mask.">自动复检细小区域，用画笔和橡皮修正选区。</p></div><div><strong data-en="Chapter order preserved">保留章节顺序</strong><p data-en="Open folders or ZIP, CBZ, RAR, CBR and 7Z. Export PNGs and a verified CBZ.">读取文件夹和漫画压缩包，输出 PNG 和校验过的 CBZ。</p></div></section>
+<section id="demo"><div class="wrap cinema">
+<div><div class="kicker">RECANVAS　/　01</div>
+<h2 data-en="See the repair up close">放大看修复细节</h2>
+<p data-en="Follow the purple mask across the clouds and water. This 21-second walkthrough uses actual app captures with processing waits shortened.">跟随紫色选区，观察云层和海面如何衔接。21 秒双语演示由实际操作画面剪辑，已缩短模型等待时间。</p>
+<div class="chapters">
+<button data-time="0"><time>00:00</time><span data-en="Import & scan">导入插画与自动检测</span></button>
+<button data-time="5.4"><time>00:05</time><span data-en="Inspect the mask">放大查看选区</span></button>
+<button data-time="10"><time>00:10</time><span data-en="Compare the result">对比原图和修复结果</span></button>
+<button data-time="18.65"><time>00:19</time><span data-en="Switch languages">切换界面语言</span></button></div></div>
+<video controls playsinline preload="metadata" poster="poster.webp" aria-label="ReCanvas bilingual demo" src="demo.mp4"></video>
+</div></section>
+<section class="wrap start" id="start">
+<div><div class="kicker">RECANVAS　/　02</div>
+<h2 data-en="Try it on your PC">在你的电脑上试试</h2>
+<a class="primary" href="https://github.com/wz516/ReCanvas/releases/latest"><span data-en="GitHub releases">GitHub 版本下载</span><svg><use href="#go"/></svg></a></div>
+<div class="instructions">
+<h3 data-en="01　Extract the portable build">01　完整解压便携版</h3>
+<p data-en="Allow 6 GB. Extract the 7z archive, keep _internal beside ReCanvas.exe and launch it. The build is unsigned. Verify the release checksum first.">预留 6 GB 空间，完整解压 7z 文件，保留 _internal 目录，双击 ReCanvas.exe。程序未签名，可先核对发布页的 SHA-256。</p>
+<h3 data-en="02　Restore the sample">02　复现演示效果</h3>
+<p data-en="Open the test input. Select Solid blocks / bars, LaMa and Small targets. Click Auto repair and inspect the mask before exporting.">打开测试图，选择「黑块／色条」「LaMa 动漫补全」和「小区域加强」。点击自动修复，查看选区后再导出。</p>
+<a href="seaside.png" download="Seaside.png" id="sample"><svg><use href="#down"/></svg><span data-en="Download sample input">下载当前测试图</span></a>
+<a id="manual" href="https://github.com/wz516/ReCanvas/blob/main/README_RESTORE.md"><span data-en="User guide">完整使用手册</span><svg><use href="#go"/></svg></a>
+<p class="note" data-en="Both examples use artificial bars and actual LaMa outputs. The coastal scene is AI-generated. The sunset is a synthetic test image. Images are compressed for the web. Reconstructed details may differ from the original, especially under heavy pixelation.">两组样例均为人工添加黑条后的 LaMa 实际输出。海边列车为 AI 生成插画，山间落日为合成测试图。网页图片经过压缩。补全细节可能偏离原画，尤其是重度马赛克区域。</p>
+</div>
+</section></main>
+<footer><div class="wrap"><span>拾绘 ReCanvas　/　<a href="https://github.com/wz516/ReCanvas/blob/main/LICENSE">GPL-3.0</a></span><a href="https://github.com/Cec1c/Aletheia-Lens">Based on Aletheia-Lens by Cecic</a><a href="https://github.com/wz516/ReCanvas/issues">GitHub Issues ↗</a></div></footer>
+</body></html>
